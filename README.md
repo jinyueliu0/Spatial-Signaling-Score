@@ -1,6 +1,6 @@
 # brnorg_manuscript
 ## This repo contains:
-1. **SpatialDE_AEH_pipline.ipynb** mian pipeline notebook for this manuscript.
+1. **SpatialDE_AEH_pipline.ipynb** main pipeline notebook for this manuscript.
 2. **base.py, utils.py, plot_utils.py** utils scripts for running spatialDE and plotting.
 3. **membership_XX_14groups.txt** sample cluster membership txt file generated from AEH.
 4. **getcoords.ijm** macro script for extracting coordinates of ROI from Template Maching Folder result in ImageJ.
