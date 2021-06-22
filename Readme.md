@@ -7,4 +7,4 @@
 2. Spot assignment
 
 ## R
-Preprocessing
+1. Preprocessing
