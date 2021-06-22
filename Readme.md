@@ -1,8 +1,8 @@
 # brnoig_manuscript
 
-##SpatialDE
+## SpatialDE
 
-##Python
+## Python
 1. DET and cell area
 2. Spot assignment
 
