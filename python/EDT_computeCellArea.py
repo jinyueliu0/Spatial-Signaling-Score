@@ -126,7 +126,7 @@ def expand_boundaries(label_image:np.ndarray,
         if store_crops:
             region_dict[region_num] = ((minr, minc, maxr, maxc), edt_crop)
         
-    labels_sofar = labels_sofar[pad_amount:-pad_amount,pad_amount:-pad_amount]
+    labels_sofar = labels_sofar[pad:-pad,pad:-pad]
     return labels_sofar#, min_distance_sofar, region_dict
 
 #%% load the 
