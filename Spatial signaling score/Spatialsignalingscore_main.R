@@ -9,15 +9,15 @@ library(readxl)#1.3.1
 library(reshape2)#1.4.4
 library(pheatmap)#1.0.12
 library(Seurat)#4.0.2
-#load our own function
-source("/home/ubuntu/specificity/DistToDataframe.R")
-source("/home/ubuntu/specificity/GenerateSpatialNetwork.R")
-source("/home/ubuntu/specificity/CalculateSpecificty.R")
-source("/home/ubuntu/specificity/LoadAllSpecificity.R")
-source("/home/ubuntu/specificity/FindDifferentialInteractionScore.R")
-source("/home/ubuntu/specificity/ttestDotplot.R")
-source("/home/ubuntu/script/ExprsinAllDataset.R")
-source("/home/ubuntu/specificity/AnalysisSpatialNetworks.R")
+#load our own function, please change to your function path
+source("/home/ubuntu/DistToDataframe.R")
+source("/home/ubuntu/GenerateSpatialNetwork.R")
+source("/home/ubuntu/CalculateSpecificty.R")
+source("/home/ubuntu/LoadAllSpecificity.R")
+source("/home/ubuntu/FindDifferentialSignalingScore.R")
+source("/home/ubuntu/ttestDotplot.R")
+source("/home/ubuntu/ExprsinAllDataset.R")
+source("/home/ubuntu/AnalysisSpatialNetworks.R")
 
 
 #-----------------------------initialze all paremeters and path, must run every times-------------------------------
@@ -533,7 +533,7 @@ saveRDS(specificity_all_dataset,paste0(data_dir,'ttest/',save.id,'_all_specifici
 selected_cluster_pairs = read.csv(paste0(data_dir,'proportion/selected_cluster_pairs_proportion_0.2_',cluster_column,'_',spatial_network_name,'.csv'))
 selected_cluster_pairs = sort(selected_cluster_pairs$x)
 # call function run case and ctrl t-test on spatial interaction scores 
-score_all_dataset = FindDifferentialInteractionScore(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+score_all_dataset = FindDifferentialSignalingScore(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
                                                      cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
                                                      spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
                                                      assay = assay)
