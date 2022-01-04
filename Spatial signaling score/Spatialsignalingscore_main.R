@@ -9,6 +9,7 @@ library(readxl)#1.3.1
 library(reshape2)#1.4.4
 library(pheatmap)#1.0.12
 library(Seurat)#4.0.2
+<<<<<<< HEAD
 library(ggplot2)
 #load our own function
 source("/home/ubuntu/SpatialSignalingScore/DistToDataframe.R")
@@ -18,6 +19,18 @@ source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/ttestDotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
+=======
+#load our own function, please change to your function path
+source("/home/ubuntu/DistToDataframe.R")
+source("/home/ubuntu/GenerateSpatialNetwork.R")
+source("/home/ubuntu/CalculateSpecificty.R")
+source("/home/ubuntu/LoadAllSpecificity.R")
+source("/home/ubuntu/FindDifferentialSignalingScore.R")
+source("/home/ubuntu/ttestDotplot.R")
+source("/home/ubuntu/ExprsinAllDataset.R")
+source("/home/ubuntu/AnalysisSpatialNetworks.R")
+
+>>>>>>> 976cc3b6f5996e8ca5c97e3f814275a1de97601d
 
 #-----------------------------initialze all paremeters and path, must run every times-------------------------------
 lib='B4'
@@ -536,7 +549,11 @@ dev.off()
 selected_cluster_pairs = read.csv(paste0(data_dir,'proportion/selected_cluster_pairs_proportion_0.2_',cluster_column,'_',spatial_network_name,'.csv'))
 selected_cluster_pairs = sort(selected_cluster_pairs$x)
 # call function run case and ctrl t-test on spatial interaction scores 
+<<<<<<< HEAD
 score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+=======
+score_all_dataset = FindDifferentialSignalingScore(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+>>>>>>> 976cc3b6f5996e8ca5c97e3f814275a1de97601d
                                                      cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
                                                      spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
                                                      assay = assay)
