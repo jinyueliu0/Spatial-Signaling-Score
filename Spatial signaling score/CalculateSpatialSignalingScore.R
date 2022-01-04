@@ -3,13 +3,13 @@
 #        shortlist celltype pairs and ligand-receptor pairs
 # output: mFISH seurat object with spatial interaction scores and specificity
 
-CalculateSpecificty<- function(object,
+CalculateSpatialSignalingScore<- function(object,
                                cluster_column = NULL, 
                                selected_cluster_pairs = NULL, # shortlist celltype pairs
                                assay = 'SCT',
                                slot = 'counts',
                                selected_pairs = NULL, # shortlist ligand-receptor pairs
-                               networks = 'spatial_network_2median',
+                               networks = 'SN_touched',
                                save.id = 2) {
   #get the cell_metadata
   cell_metadata = object@meta.data
@@ -138,25 +138,25 @@ CalculateSpecificty<- function(object,
   }
 
   spatial_all_scores = NULL
-  #for each lig-rep pairs calculate the specificity
+  #for each lig-rep pairs calculate the SpatialSignalingScore
   for(row in 1:nrow(selected_pairs)) {
   #subset the data for one lig-rep pair
   comScore = finalDT[finalDT$LR_comb==selected_pairs$LR_comb[row],]
   #sum all celltype->celltype combination LARB_expr
   LR_expr_all = sum(comScore$LARB_expr)
   comScore$LR_expr_all = LR_expr_all
-  #cal specificity LARB_expr/LR_expr_all
+  #cal SpatialSignalingScore LARB_expr/LR_expr_all
   
   if (LR_expr_all==0){
-    comScore$LR_specificity = 0
-  }else comScore$LR_specificity = comScore$LARB_expr/LR_expr_all
+    comScore$ScaledSpatialSignalingScore = 0
+  }else comScore$ScaledSpatialSignalingScore = comScore$LARB_expr/LR_expr_all
   
-  comScore$interaction_score = comScore$LARB_expr
+  comScore$SpatialSignalingScore = comScore$LARB_expr
   
   spatial_all_scores =  rbind(spatial_all_scores,comScore)
   }
   spatial_all_scores$LR_cell_comb = paste0(spatial_all_scores$lig_cell_type,"--",spatial_all_scores$rec_cell_type)
-  object@graphs[[networks]][['specificity']][[cluster_column]] = spatial_all_scores
+  object@graphs[[networks]][['SpatialSignalingScore']][[cluster_column]] = spatial_all_scores
   object@graphs[[networks]][["full_network"]][[cluster_column]] = annot_network_directional
   
   return(object)

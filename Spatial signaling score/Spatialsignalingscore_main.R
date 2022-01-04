@@ -9,16 +9,15 @@ library(readxl)#1.3.1
 library(reshape2)#1.4.4
 library(pheatmap)#1.0.12
 library(Seurat)#4.0.2
+library(ggplot2)
 #load our own function
-source("/home/ubuntu/specificity/DistToDataframe.R")
-source("/home/ubuntu/specificity/GenerateSpatialNetwork.R")
-source("/home/ubuntu/specificity/CalculateSpecificty.R")
-source("/home/ubuntu/specificity/LoadAllSpecificity.R")
-source("/home/ubuntu/specificity/FindDifferentialInteractionScore.R")
-source("/home/ubuntu/specificity/ttestDotplot.R")
-source("/home/ubuntu/script/ExprsinAllDataset.R")
-source("/home/ubuntu/specificity/AnalysisSpatialNetworks.R")
-
+source("/home/ubuntu/SpatialSignalingScore/DistToDataframe.R")
+source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
+source("/home/ubuntu/SpatialSignalingScore/GenerateSpatialNetwork.R")
+source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
+source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore.R")
+source("/home/ubuntu/SpatialSignalingScore/ttestDotplot.R")
+source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
 #-----------------------------initialze all paremeters and path, must run every times-------------------------------
 lib='B4'
@@ -36,12 +35,12 @@ selected_pairs$LR_comb = paste0(selected_pairs$ligand,'--',selected_pairs$recept
 # ...
 #choose assay 'SCT': measured expression,'SCTpred': imputed expression, all use 'counts' slot
 assay = 'SCTpred'
-#choose method of specificity 1:demoninator being # of interacted receiver cells,
-#                             2:demoninator being # of all receiver cells,
-save.id = 2
-# directory of specificity for all dataset
+#choose method of Spatial Signaling Score 1:demoninator being # of interacted receiver cells,
+#                                         2:demoninator being # of all receiver cells,
+save.id = 2 # defualt is 2
+# directory of results for all dataset
 data_dir = '/home/ubuntu/ligand-receptor/B4/'
-# directory of specificity for test
+# directory of results for t-test
 data_dir_ttest = '/home/ubuntu/ligand-receptor/B4/ttest/'
 # choose the clusters to be processed 
 # predicted labels from label transfer: 'celltype.rpca.merge': fine clusters, 'cellgroups.rpcaA':course clusters
@@ -57,12 +56,13 @@ case_name = c('20200219_WK_T1_B4_230','20200221_WK_T1_B4_12','20200225_WK_T1_B4_
               '20200306_WK_T1_B4_219','20200309_WK_T1_B4_230','20200623_WK_T1_B4_218')
 # thresold of proportion of interacting receiver cells
 prop_thrd = 0.2
+# load the SFARI genes list
+sfari.gene = read.csv('/home/ubuntu/ligand-receptor/sfari_gene/SFARI-Gene_genes_09-02-2021release_09-14-2021export.csv')
+
 #-----------------------------note---------------
 ##all steps will saved intermediate results
 ##once run the steps for the first time, steps behind will directly load the saved results
 #-----------------------------check lig-rep in sfari--------------------
-# load the SFARI genes list
-sfari.gene = read.csv('/home/ubuntu/ligand-receptor/sfari_gene/SFARI-Gene_genes_09-02-2021release_09-14-2021export.csv')
 count = 0
 selected_pairs_sfari = NULL
 # subset lig-rep pairs of which ligand and/or receptor in SFARI genes 
@@ -164,6 +164,7 @@ for (dataset in c(8:19)){#
   location_save$celltype = Mer.subset$celltype
   location_save$cellgroupsA = Mer.subset$cellgroupsA
   location_save$cellgroupsB = Mer.subset$cellgroupsB
+  location_save$celltype.rpca.merge = Mer.subset$celltype.rpca.merge
   
   location_save$celltype.rpca = Mer.subset$celltype.rpca
   location_save$cellgroups.rpcaA = Mer.subset$cellgroups.rpcaA
@@ -171,56 +172,6 @@ for (dataset in c(8:19)){#
   
   write.csv(location_save,paste0("/home/ubuntu/ligand-receptor/cell_location/",data_name[dataset],'-cell_location_new.txt'))
 }
-
-
-#-----------------------------visualize cell group on tissue map--------------------------------------
-for (dataset in c(8:19)){
-  results_folder = paste0('/home/ubuntu/ligand-receptor/merfish_ligand-receptor/')
-  
-  if (!dir.exists(results_folder)){
-    dir.create(results_folder)
-  }
-  
-  #------------------------load one merfish data------
-  MerFISH = readRDS(paste0("/home/ubuntu/ligand-receptor/merfish_ligand-receptor/",data_name[dataset],"_Seurat_object.rds"))
-  # get cell location
-  mer.loc <- data.frame(row.names = Idents(MerFISH))
-  mer.loc$X = MerFISH$X
-  mer.loc$Y = MerFISH$Y
-  actual_height = max(MerFISH$Y) - min(MerFISH$Y)
-  actual_width = max(MerFISH$X) - min(MerFISH$X)
-  height = actual_height/1000 # plot height
-  width = actual_width/1000 # plot width
-  size = width/50 # dot size
-  stroke = size/2 # stroke thickness
-  
-  Idents(MerFISH) <- MerFISH$cellgroups
-  # subset cells from each group
-  cells.select1 <- WhichCells(MerFISH, idents =c("ExN-deep_pioneer"))
-  mer.loc.select1 <- mer.loc[row.names(mer.loc) %in% cells.select1, ]
-  
-  cells.select2 <- WhichCells(MerFISH, idents =c("ExN-diff_newborn-ii"))
-  mer.loc.select2 <- mer.loc[row.names(mer.loc) %in% cells.select2, ]
-  
-  cells.select3 <- WhichCells(MerFISH, idents =c("IP_ExN-newborn-i"))
-  mer.loc.select3 <- mer.loc[row.names(mer.loc) %in% cells.select3, ]
-  
-  cells.select4 <- WhichCells(MerFISH, idents =c("RG"))
-  mer.loc.select4 <- mer.loc[row.names(mer.loc) %in% cells.select4, ]
-  
-  cells.select5 <- WhichCells(MerFISH, idents =c("RG-mitotic"))
-  mer.loc.select5 <- mer.loc[row.names(mer.loc) %in% cells.select5, ]
-  # plot
-  ggplot(data=mer.loc, aes(x = X, y = Y)) + geom_point(colour = 'grey', size = size)+ DarkTheme() + 
-    geom_point(data = mer.loc.select1, color = "orange", size = size) +
-    geom_point(data = mer.loc.select2, color = "white", size = size) +
-    geom_point(data = mer.loc.select3, color = "blue", size = size) +
-    geom_point(data = mer.loc.select4, color = "magenta", size = size) +
-    geom_point(data = mer.loc.select5, color = "springgreen", size = size) 
-  ggsave(last_plot(), file=paste0("/home/ubuntu/5_labeltransfer_310821/tissue_map/combi-", data_name[dataset], "-denovo.tiff"), width = width, height = height, units = "cm", type = "cairo")
-  
-}
-
 
 #-----------------------------generate spatial network, calculate proportion of interacting receiver cells---------------
 
@@ -231,14 +182,14 @@ for (dataset in c(8:19)){
   }
   # load single merfish dataset
   bo_test = readRDS(paste0("/home/ubuntu/ligand-receptor/merfish_ligand-receptor/",data_name[dataset],"_Seurat_object.rds"))
-  loc <- data.frame(row.names = Idents(bo_test))
-  loc$X = bo_test$X
-  loc$Y = bo_test$Y
+  mer.loc <- data.frame(row.names = Idents(bo_test))
+  mer.loc$X = bo_test$X
+  mer.loc$Y = bo_test$Y
   actual_height = max(bo_test$Y) - min(bo_test$Y)
   actual_width = max(bo_test$X) - min(bo_test$X)
   height = actual_height/1000 # plot height
   width = actual_width/1000 
-  size = width/50
+  size = width/100
   
   # generate spatial network 
   if (spatial_network_name == 'SN_touched'){
@@ -268,35 +219,51 @@ for (dataset in c(8:19)){
     dir.create(paste0(results_folder,'2_spatial_network/'))
   }
   idents = Idents(bo_test)
-  Idents(bo_test) <- bo_test$cellgroups.rpcaA
+  Idents(bo_test) <- bo_test$celltype.rpca.merge
   
   cells.select1 <- WhichCells(bo_test, idents =c("ExN-deep"))
-  mer.loc.select1 <- loc[row.names(loc) %in% cells.select1, ]
+  mer.loc.select1 <- mer.loc[row.names(mer.loc) %in% cells.select1, ]
   
-  cells.select2 <- WhichCells(bo_test, idents =c("ExN-newborn_diff"))
-  mer.loc.select2 <- loc[row.names(loc) %in% cells.select2, ]
+  cells.select2 <- WhichCells(bo_test, idents =c("ExN-diff"))
+  mer.loc.select2 <- mer.loc[row.names(mer.loc) %in% cells.select2, ]
   
-  cells.select3 <- WhichCells(bo_test, idents =c("IP_ExN-newborn"))
-  mer.loc.select3 <- loc[row.names(loc) %in% cells.select3, ]
+  cells.select3 <- WhichCells(bo_test, idents =c("IP_ExN-newborn-i"))
+  mer.loc.select3 <- mer.loc[row.names(mer.loc) %in% cells.select3, ]
   
-  cells.select4 <- WhichCells(bo_test, idents =c("RG"))
-  mer.loc.select4 <- loc[row.names(loc) %in% cells.select4, ]
+  cells.select4 <- WhichCells(bo_test, idents =c("ExN-newborn-ii"))
+  mer.loc.select4 <- mer.loc[row.names(mer.loc) %in% cells.select4, ]
   
-  cells.select5 <- WhichCells(bo_test, idents =c("mitotic-RG"))
-  mer.loc.select5 <- loc[row.names(loc) %in% cells.select5, ]
+  cells.select5 <- WhichCells(bo_test, idents =c("oRG"))
+  mer.loc.select5 <- mer.loc[row.names(mer.loc) %in% cells.select5, ]
+  
+  cells.select6 <- WhichCells(bo_test, idents =c("ExN-pioneer"))
+  mer.loc.select6 <- mer.loc[row.names(mer.loc) %in% cells.select6, ]
+  
+  cells.select7 <- WhichCells(bo_test, idents =c("vRG"))
+  mer.loc.select7 <- mer.loc[row.names(mer.loc) %in% cells.select7, ]
+  
+  cells.select8 <- WhichCells(bo_test, idents =c("RG-G2M"))
+  mer.loc.select8 <- mer.loc[row.names(mer.loc) %in% cells.select8, ]
+  
+  cells.select9 <- WhichCells(bo_test, idents =c("RG-cycling"))
+  mer.loc.select9 <- mer.loc[row.names(mer.loc) %in% cells.select9, ]
   Idents(bo_test) <- idents
-
-  pl <- ggplot(data=loc,aes(x=X,y=Y))+theme_bw()+geom_point(colour = 'grey', size = size)+DarkTheme() + 
+  
+  ggplot(data=mer.loc, aes(x = X, y = Y)) +  DarkTheme() + geom_point(colour = 'grey', size = size)+
     geom_point(data = mer.loc.select1, color = "orange", size = size) +
     geom_point(data = mer.loc.select2, color = "white", size = size) +
     geom_point(data = mer.loc.select3, color = "blue", size = size) +
     geom_point(data = mer.loc.select4, color = "magenta", size = size) +
     geom_point(data = mer.loc.select5, color = "springgreen", size = size)+
+    geom_point(data = mer.loc.select6, color = "darkgreen", size = size) +
+    geom_point(data = mer.loc.select7, color = "purple", size = size) +
+    geom_point(data = mer.loc.select8, color = "yellow", size = size) +
+    geom_point(data = mer.loc.select9, color = "red", size = size)+
     geom_segment(data = bo_test@graphs[[spatial_network_name]][["networkDT"]],
                  aes(x = sdimx_begin, y = sdimy_begin, xend = sdimx_end,yend = sdimy_end),
-                 color='red', size = 0.1,alpha = 1)
-  ggsave(paste0(results_folder,'2_spatial_network/Networks_',spatial_network_name,'_',cluster_column,'.png'),width = width,height=height,units = 'in')
- 
+                 color='cyan', size = 0.1,alpha = 1)
+  ggsave(paste0(results_folder,'2_spatial_network/Networks_',spatial_network_name,'_',cluster_column,'.png'),width = width,height=height,units = 'cm')
+
   #-----------------------------calculate proportion of interacting receiver cell #-----------
   # we did for 4 kinds of clusters
   # select the celltypes we are interested
@@ -338,7 +305,7 @@ for (dataset in c(8:19)){
 proportion_all = NULL
 for(dataset in c(ctrl_name,case_name)){
   data_folders = paste0(data_dir,dataset,'/')
-  bo_test<-readRDS(paste0(data_folders,"1_Seurat_object_",spatial_network_name,".rds"))
+  bo_test<-readRDS(paste0(data_folders,"Seurat_object_",spatial_network_name,".rds"))
   spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['proportion']][[cluster_column]]
   spatial_all_scores$data = dataset
   proportion_all = rbind(proportion_all,spatial_all_scores)
@@ -391,8 +358,12 @@ combn_DT$proportion_1 =NA
 combn_DT$proportion_2=NA
 # for any two celltypes, it's proportion for two direction and max proportion of two proportion for two direction
 for (i in seq(1,nrow(combn_DT))){
+  if (length(proportion_mean[proportion_mean$LR_cell_comb %in% combn_DT$LR_cell_comb_1[i],"mean_ctrl"]!=0)){
   combn_DT$proportion_1[i] = proportion_mean[proportion_mean$LR_cell_comb %in% combn_DT$LR_cell_comb_1[i],"mean_ctrl"]
+  }
+  if (length(proportion_mean[proportion_mean$LR_cell_comb %in% combn_DT$LR_cell_comb_2[i],"mean_ctrl"]!=0)){
   combn_DT$proportion_2[i]  = proportion_mean[proportion_mean$LR_cell_comb %in% combn_DT$LR_cell_comb_2[i],"mean_ctrl"]
+  }
   combn_DT$proportion[i] = max(combn_DT$proportion_1[i],combn_DT$proportion_2[i])
   
 }
@@ -472,10 +443,10 @@ ggplot(data = proportion_mean,aes(x=mean,y=celltype_pairs,color=diagnosis))+geom
   annotate(geom = "text", y = seq_len(nrow(x.text)), x = -0.5, label = x.text$sender, size = 5,colour = x.text$color,hjust = 1)+
   coord_cartesian(xlim=c(0,1),ylim=c(0.5,nrow(x.text)+0.5),expand = FALSE, clip = "off")+
   theme(plot.margin=unit(c(2,1,1,18),'lines'),axis.text.y = element_blank(),axis.title = element_blank())
-ggsave(paste0(data_dir,'proportion/',cluster_column,'_proportion_0.2_case_vs_ctrl_',spatial_network_name,'.png'),
+ggsave(paste0(data_dir,'proportion/',cluster_column,'_proportion_',prop_thrd,'_case_vs_ctrl_',spatial_network_name,'.png'),
        width = 9,height=16,units = 'in')
 
-#-----------------------------do spatial LR cell cell interaction-----------
+#-----------------------------calculate spatial signaling score-----------
 
 for (dataset in c(8:19)){
   #result saving folder 
@@ -497,7 +468,7 @@ for (dataset in c(8:19)){
   # only run for the celltype pairs shortlist
   selected_cluster_pairs = read.csv(paste0(data_dir,'proportion/selected_cluster_pairs_proportion_',prop_thrd,'_celltype.rpca.merge_',spatial_network_name,'.csv'))
   selected_cluster_pairs = sort(selected_cluster_pairs$x)
-  bo_test<-CalculateSpecificty(object=bo_test,
+  bo_test<-CalculateSpatialSignalingScore(object=bo_test,
                                cluster_column = 'celltype.rpca.merge',
                                selected_cluster_pairs = selected_cluster_pairs,
                                assay = assay,
@@ -505,7 +476,9 @@ for (dataset in c(8:19)){
                                selected_pairs = selected_pairs,
                                networks = spatial_network_name,
                                save.id = save.id)
-  bo_test<-CalculateSpecificty(object=bo_test,
+  selected_cluster_pairs = read.csv(paste0(data_dir,'proportion/selected_cluster_pairs_proportion_',prop_thrd,'_celltype_',spatial_network_name,'.csv'))
+  selected_cluster_pairs = sort(selected_cluster_pairs$x)
+  bo_test<-CalculateSpatialSignalingScore(object=bo_test,
                                cluster_column = "celltype",
                                selected_cluster_pairs = selected_cluster_pairs,
                                assay = assay,
@@ -514,34 +487,64 @@ for (dataset in c(8:19)){
                                networks = spatial_network_name,
                                save.id = save.id)
   #save the Seurat object into .rds
-  saveRDS(bo_test,paste0(results_folder,save.id,"_Seurat_object_specificity",spatial_network_name, "_assay_",assay,".rds"))
+  saveRDS(bo_test,paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
 }
 
-#-----------------------------load specificity all dataset------------
+#-----------------------------load some metrics all dataset------------
 # get shortlist celltype pairs
 selected_cluster_pairs = read.csv(paste0(data_dir,'proportion/selected_cluster_pairs_proportion_',prop_thrd,'_',cluster_column,'_',spatial_network_name,'.csv'))
 selected_cluster_pairs = sort(selected_cluster_pairs$x)
-# function to load all specificity
-specificity_all_dataset = LoadAllSpecificity(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
-                                             cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
-                                             spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
-                                             assay = assay)
+# function to load all SpatialSignalingScore or ScaledSpatialSignalingScore
+metric = "ScaledSpatialSignalingScore"
+SpatialSignalingScore_all_dataset = LoadAllMetrics(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+                                         cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
+                                         spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
+                                         assay = assay,metric = metric)
 
-saveRDS(specificity_all_dataset,paste0(data_dir,'ttest/',save.id,'_all_specificity_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+saveRDS(SpatialSignalingScore_all_dataset,paste0(data_dir,'ttest/',save.id,'_all_',metric,'_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+
+# function to load all mean ligand expression in sender cell
+meanlig_all_dataset = LoadAllMetrics(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+                                         cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
+                                         spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
+                                         assay = assay,metric = "lig_expr")
+
+saveRDS(meanlig_all_dataset,paste0(data_dir,'ttest/',save.id,'_all_meanlig_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+# function to load all mean receptor expression in receiver cell
+meanrec_all_dataset = LoadAllMetrics(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+                                     cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
+                                     spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
+                                     assay = assay,metric = "rec_expr")
+
+saveRDS(meanrec_all_dataset,paste0(data_dir,'ttest/',save.id,'_all_meanrec_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+
+png(paste0(data_dir_ttest,save.id,'_meanlig_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+hist(meanlig_all_dataset$mean_all,breaks=300)
+dev.off()
+png(paste0(data_dir_ttest,save.id,'_meanrep_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+hist(meanrec_all_dataset$mean_all,breaks=300)
+dev.off()
+png(paste0(data_dir_ttest,save.id,'_meanlig_0-5_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+h1<-hist(meanlig_all_dataset$mean_all,xlim=c(0,5),breaks=700)
+dev.off()
+png(paste0(data_dir_ttest,save.id,'_meanrep_0-2_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+h2<-hist(meanrec_all_dataset$mean_all,xlim=c(0,2),breaks=700)
+dev.off()
+
 #-----------------------------do t-test on spatial interaction score------------
 # get shortlist celltype pairs
 selected_cluster_pairs = read.csv(paste0(data_dir,'proportion/selected_cluster_pairs_proportion_0.2_',cluster_column,'_',spatial_network_name,'.csv'))
 selected_cluster_pairs = sort(selected_cluster_pairs$x)
 # call function run case and ctrl t-test on spatial interaction scores 
-score_all_dataset = FindDifferentialInteractionScore(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
+score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=case_name, ctrl_name=ctrl_name, selected_pairs= selected_pairs,
                                                      cluster_column=cluster_column,selected_cluster_pairs = selected_cluster_pairs,
                                                      spatial_network_name=spatial_network_name,data_dir=data_dir,save.id=save.id,
                                                      assay = assay)
 
-saveRDS(score_all_dataset,paste0(data_dir,'ttest/',save.id,'_ttest_interaction_score_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+saveRDS(score_all_dataset,paste0(data_dir,'ttest/',save.id,'_DifferentialSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
 
 #-----------------------------visualize t-test results-----------
-score = readRDS(paste0(data_dir_ttest,save.id,'_ttest_interaction_score_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+score = readRDS(paste0(data_dir_ttest,save.id,'_DifferentialSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
 selected_pairs_sfari = read.csv(file='/home/ubuntu/ligand-receptor/sfari_ligand-receptor_pairs_latest2020_20210923.txt')
 
 # set the parameter
@@ -550,47 +553,56 @@ color = "mean_diff_normalized"
 metrics = "score"
 thr.pvalue = NULL
 filtering = TRUE
-thr.diff = 0
+thr.diff = 0.001
 thr.padjust = 0.05
 thr.padjust.BH = NULL
 orderby = size
 top_num_per_pair = NULL#3L
 top_num_all = NULL#20L
-highlight = selected_pairs_sfari$LR_comb
+highlight = sfari.gene$gene.symbol
 cluster_on = "mean_diff_normalized"
 max_diff=NULL
 p.circle = 0.05
+meanlig_thr = NULL
+meanrec_thr = NULL
 
 selected_clusters = c("ExN-pioneer","ExN-deep","ExN-diff","ExN-newborn-ii","IP_ExN-newborn-i", "oRG","vRG", "RG-cycling", "RG-G2M")
 pair_order = expand.grid(selected_clusters,selected_clusters)
 pair_order$sender.receiver = paste0(pair_order$Var2,'--',pair_order$Var1)
-#write.csv(clus_sort_names_1,paste0(data_dir_ttest,save.id,"_top20_lig-rep_id.csv"))
-#cluster_order_col = read.csv(paste0(data_dir_ttest,save.id,"_top20_lig-rep_id_2.csv"))
+#write.csv(lig.rep_order,paste0(data_dir_ttest,save.id,"_signifiant_padj0.05_absNMD0.001_lig-rep_id.csv"))
+#cluster_order_col = read.csv(paste0(data_dir_ttest,save.id,"_signifiant_padj0.05_absNMD0.001_lig-rep_id_group.csv"))
+#write.csv(lig.rep_order,paste0(data_dir_ttest,save.id,"_top20_lig-rep_id.csv"))
+#cluster_order_col = read.csv(paste0(data_dir_ttest,save.id,"_top20_lig-rep_id_group.csv"))
+
 #cluster_order_col = paste0(cluster_order_col$ligand.receptor,"--",cluster_order_col$location)
+# plot the ttest results
 lig.rep_order = ttestDotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
              filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
              orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
              cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_ttest,
              cluster_column=cluster_column,spatial_network_name=spatial_network_name,assay = assay,
              selected_pairs=selected_pairs_sfari,sfari = "_sfari",
-             #highlight = highlight,
+             highlight = highlight,
              clustering='col',cluster_order_row = pair_order$sender.receiver,#cluster_order_col = cluster_order_col,
-             p.circle=p.circle,save.id=save.id,w.adjust = 3.5,h.adjust =4, saving_name = '_orderbysender')
+             p.circle=p.circle,save.id=save.id,w.adjust = 8,h.adjust =4.5, saving_name = '_orderbysender')
 
 # visualze the normalized mean diff distribution
-png(paste0(data_dir_ttest,save.id,'_NMD_interaction_score_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,save.id,'_NMD_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score$mean_diff_normalized,breaks=100)
 dev.off()
-png(paste0(data_dir_ttest,save.id,'_NMD_-0.01_0.01_interaction_score_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,save.id,'_MD_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+hist(score$mean_diff,breaks=100)
+dev.off()
+png(paste0(data_dir_ttest,save.id,'_NMD_-0.01_0.01_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score$mean_diff_normalized,breaks=5000,xlim=c(-0.01,0.01))
 dev.off()
 score_sub = score[score$p.adjust<=0.05,]
-score_sub = score_sub[abs(score_sub$mean_diff_normalized)>0.0,]
+score_sub = score_sub[abs(score_sub$mean_diff_normalized)>0.001,]
 score_sub = score_sub[score_sub$LR_comb %in% selected_pairs_sfari$LR_comb,]
-png(paste0(data_dir_ttest,save.id,'_NMD_interaction_score_p.adj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,save.id,'_NMD_SpatialSignalingScore_p.adj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score_sub$mean_diff_normalized,breaks=100)
 dev.off()
-png(paste0(data_dir_ttest,save.id,'_NMD_-0.05_0.05_interaction_score_p.adj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,save.id,'_NMD_-0.05_0.05_SpatialSignalingScore_p.adj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score_sub$mean_diff_normalized,breaks=200,xlim=c(-0.05,0.05))
 dev.off()
 
@@ -605,27 +617,28 @@ celltype_select_1 = transpose(as.data.frame(strsplit(celltype_select, split = "-
 colnames(celltype_select_1) = c('sender','receiver')
 celltype_select_1$sender.receiver = paste0(celltype_select_1$sender,'--',celltype_select_1$receiver)
 
-#get the specificity for all dataset all lig-rep pairs
-specificity = readRDS(paste0(data_dir_ttest,save.id,'_ttest_specificity_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
-celltype_select_1 = celltype_select_1[celltype_select_1$sender.receiver %in% unique(specificity$LR_cell_comb),]
+#get the ScaledSpatialSignalingScore for all dataset all lig-rep pairs
+ScaledSpatialSignalingScore = readRDS(paste0(data_dir_ttest,save.id,'_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+celltype_select_1 = celltype_select_1[celltype_select_1$sender.receiver %in% unique(ScaledSpatialSignalingScore$LR_cell_comb),]
 
 #subset control and positive selected lig-rep
-specificity = specificity[specificity$LR_comb %in% lig_rep_positive_1$LR_comb,]
+ScaledSpatialSignalingScore = ScaledSpatialSignalingScore[ScaledSpatialSignalingScore$LR_comb %in% lig_rep_positive_1$LR_comb,]
 #subset selected celltype pairs
-specificity = specificity[specificity$LR_cell_comb %in% celltype_select_1$sender.receiver,]
+ScaledSpatialSignalingScore = ScaledSpatialSignalingScore[ScaledSpatialSignalingScore$LR_cell_comb %in% celltype_select_1$sender.receiver,]
 cluster_on = "mean_ctrl"
-specificity_temp = expand.grid(celltype_select_1$sender.receiver,lig_rep_positive_1$LR_comb)
-colnames(specificity_temp) = c("LR_cell_comb","LR_comb"  )
-specificity_temp$LR_CC = paste0(specificity_temp$LR_comb,'---',specificity_temp$LR_cell_comb)
-specificity_temp$mean_ctrl = 0
-# get the mean specificity across all controls
-specificity = rbind(specificity[,c("LR_cell_comb","LR_comb","LR_CC" ,"mean_ctrl" )],specificity_temp[!specificity_temp$LR_CC%in%specificity$LR_CC,])
+ScaledSpatialSignalingScore_temp = expand.grid(celltype_select_1$sender.receiver,lig_rep_positive_1$LR_comb)
+colnames(ScaledSpatialSignalingScore_temp) = c("LR_cell_comb","LR_comb"  )
+ScaledSpatialSignalingScore_temp$LR_CC = paste0(ScaledSpatialSignalingScore_temp$LR_comb,'---',ScaledSpatialSignalingScore_temp$LR_cell_comb)
+ScaledSpatialSignalingScore_temp$mean_ctrl = 0
+# get the mean ScaledSpatialSignalingScore across all controls
+ScaledSpatialSignalingScore = rbind(ScaledSpatialSignalingScore[,c("LR_cell_comb","LR_comb","LR_CC" ,"mean_ctrl" )],
+                                    ScaledSpatialSignalingScore_temp[!ScaledSpatialSignalingScore_temp$LR_CC%in%ScaledSpatialSignalingScore$LR_CC,])
 
-selDT = as.data.table(specificity)
+selDT = as.data.table(ScaledSpatialSignalingScore)
 #reshape
 selDT_d = data.table::dcast.data.table(selDT, LR_cell_comb ~LR_comb, value.var = cluster_on, fill = 0)
 rownames = as.character(selDT_d[[1]])
-write.csv(selDT_d,file='/home/ubuntu/ligand-receptor/B4/ttest/pos-ctrl-specificity')
+write.csv(selDT_d,file='/home/ubuntu/ligand-receptor/B4/ttest/pos-ctrl-ScaledSpatialSignalingScore')
 
 # change the row order
 clus_sort_names_row = celltype_select_1$sender.receiver
@@ -647,7 +660,7 @@ mean = mean(selDT$mean_ctrl)
 min= min(selDT$mean_ctrl)
 ggplot()+ geom_tile(data = selDT, aes_string(x = "LR_comb", y = "LR_cell_comb", fill = "mean_ctrl")) +
   theme_classic() + 
-  labs(fill='mean\ncontrol\nspecificity')+
+  labs(fill='mean\ncontrol\nScaledSpatialSignalingScore')+
   annotate(geom = "text", x=c(0), y = -3.5, label = c('receptor'), size = 3.5, angle=90,hjust = 0)+
   annotate(geom = "text", x=c(0), y = -4, label = c('ligand'), size = 3.5, angle=90,hjust = 1)+
   annotate(geom = "text", y =c(nrow(y.text)+1), x = -7.5, label = c('sender'), size = 3.5,hjust = 1)+
@@ -659,47 +672,47 @@ ggplot()+ geom_tile(data = selDT, aes_string(x = "LR_comb", y = "LR_cell_comb", 
   coord_cartesian(ylim = c(0.5, nrow(y.text)+0.5),xlim=c(0.5,nrow(x.text)+0.5),expand = FALSE, clip = "off")+
   theme(plot.margin=unit(c(1.5,1,6,11),'lines'),axis.text = element_blank(),axis.title = element_blank())+
   scale_fill_gradient2(low='blue',high='red',mid='yellow',midpoint =(min+max)/2)
-ggsave(paste0(data_dir_ttest,save.id,'_',cluster_column,'_mean_specificity_of_positive_lig-rep_on_ctrl_dataset_',spatial_network_name,'.png'),
+ggsave(paste0(data_dir_ttest,save.id,'_',cluster_column,'_mean_ScaledSpatialSignalingScore_of_positive_lig-rep_on_ctrl_dataset_',spatial_network_name,'.png'),
        width = 6.5,height=3,units = 'in')
 
-#-----------------------------plot hist of specificity and interaction score---------------------
-specificity = readRDS(paste0(data_dir_ttest,save.id,'_ttest_specificity_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
-specificity_sub = specificity[specificity$p.adjust<=0.05,]
-specificity_sub = specificity_sub[abs(specificity_sub$mean_diff)>0.0,]
-png(paste0(data_dir_ttest,'hist_mean_ctrl_specificity_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(specificity$mean_ctrl,breaks=100)
+#-----------------------------plot hist of ScaledSpatialSignalingScore score---------------------
+ScaledSpatialSignalingScore = readRDS(paste0(data_dir_ttest,save.id,'_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+ScaledSpatialSignalingScore_sub = ScaledSpatialSignalingScore[ScaledSpatialSignalingScore$p.adjust<=0.05,]
+ScaledSpatialSignalingScore_sub = ScaledSpatialSignalingScore_sub[abs(ScaledSpatialSignalingScore_sub$mean_diff)>0.0,]
+png(paste0(data_dir_ttest,'hist_mean_ctrl_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+hist(ScaledSpatialSignalingScore$mean_ctrl,breaks=100)
 dev.off()
-png(paste0(data_dir_ttest,'hist_mean_ctrl_specificity_padj0.05_absmeandiff0',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(specificity_sub$mean_ctrl,breaks=100)
+png(paste0(data_dir_ttest,'hist_mean_ctrl_ScaledSpatialSignalingScore_padj0.05_absmeandiff0',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+hist(ScaledSpatialSignalingScore_sub$mean_ctrl,breaks=100)
 dev.off()
 
-score = readRDS(paste0(data_dir_ttest,save.id,'_ttest_interaction_score_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+score = readRDS(paste0(data_dir_ttest,save.id,'_DifferentialSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
 score_sub = score[score$p.adjust<=0.05,]
 score_sub = score_sub[abs(score_sub$mean_diff)>0.05,]
-png(paste0(data_dir_ttest,'hist_mean_ctrl_interaction_score_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,'hist_mean_ctrl_SpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score$mean_ctrl,breaks=100)
 dev.off()
-png(paste0(data_dir_ttest,'hist_mean_ctrl_interaction_score__padj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,'hist_mean_ctrl_SpatialSignalingScore_padj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score_sub$mean_ctrl,breaks=100)
 dev.off()
 
-png(paste0(data_dir_ttest,'hist_mean_ctrl_interaction_score_0_20_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
+png(paste0(data_dir_ttest,'hist_mean_ctrl_SpatialSignalingScore_0_20_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
 hist(score$mean_ctrl,breaks=1000,xlim=c(0,20))
 dev.off()
-#-----------------------------compare specificity calculated by measured and imputed expression-----------------------
+#-----------------------------compare ScaledSpatialSignalingScore calculated by measured and imputed expression-----------------------
 # need to run spatial LR cell cell interaction on SCT assay first
 assay = 'SCT'
-specificity_measured = readRDS(paste0(data_dir_ttest,save.id,'_ttest_specificity_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+ScaledSpatialSignalingScore_measured = readRDS(paste0(data_dir_ttest,save.id,'_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
 assay = 'SCTpred'
-specificity_imputed = readRDS(paste0(data_dir_ttest,save.id,'_ttest_specificity_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
-lig_rec = unique(specificity_measured$LR_comb)
+ScaledSpatialSignalingScore_imputed = readRDS(paste0(data_dir_ttest,save.id,'_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+lig_rec = unique(ScaledSpatialSignalingScore_measured$LR_comb)
 max_LR_expr = data.frame(row.names = paste(lig_rec))
 max_LR_expr_pred = data.frame(row.names = paste(lig_rec))
 assay = 'SCTpred'
 for (dataset in c(8:19)){# change dataset from 1 to length(data_name[dataset])11,15
   results_folder = paste0('/home/ubuntu/ligand-receptor/',lib,'/',data_name[dataset],'/')
-  bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_specificity",spatial_network_name, "_assay_",assay,".rds"))
-  spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$specificity[[cluster_column]]
+  bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+  spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
   # cast the lig_expr into a separate celltypes interaction
   LR_expr = spatial_all_scores[,c('LR_comb','LR_cell_comb','LR_expr')]
   colnames(LR_expr)[3] = 'Value'
@@ -713,8 +726,8 @@ for (dataset in c(8:19)){# change dataset from 1 to length(data_name[dataset])11
 assay = 'SCT'
 for (dataset in c(8:19)){# change dataset from 1 to length(data_name[dataset])11,15
   results_folder = paste0('/home/ubuntu/ligand-receptor/',lib,'/',data_name[dataset],'/')
-  bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_specificity",spatial_network_name, "_assay_",assay,".rds"))
-  spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$specificity[[cluster_column]]
+  bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+  spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
   # cast the lig_expr into a separate celltypes interaction
   LR_expr = spatial_all_scores[,c('LR_comb','LR_cell_comb','LR_expr')]
   colnames(LR_expr)[3] = 'Value'
@@ -736,7 +749,7 @@ max_LR_expr_all$predicted = max_LR_expr_pred_1$predicted
 
 ggplot(max_LR_expr_all,aes(x=measured,y=predicted))+geom_point(color='red',shape=1)+ggtitle('max_LR_expr_all')
 ggsave(paste0(data_dir,'/measured_imputed/pred-measure.png'),height=10,width=10)
-max_LR_expr_all_select = max_LR_expr_all[max_LR_expr_all$predicted>0.1 & !is.na(max_LR_expr_all$measured)&max_LR_expr_all$measured>0.016,]
+max_LR_expr_all_select = max_LR_expr_all[max_LR_expr_all$predicted>0.02 & !is.na(max_LR_expr_all$measured)&max_LR_expr_all$measured>0.02,]
 
 #draw scatter plot
 all_scores = NULL
@@ -749,26 +762,26 @@ for (dataset in c(8:19)){
   LR_comb_select = max_LR_expr_all_select$LR[max_LR_expr_all_select$variable %in% data_name[dataset] ]
   if (length(LR_comb_select)!=0){
     assay = 'SCTpred'
-    bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_specificity",spatial_network_name, "_assay_",assay,".rds"))
-    spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$specificity[[cluster_column]]
-    spatial_all_scores_pred = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","LR_specificity")]
+    bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+    spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
+    spatial_all_scores_pred = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","ScaledSpatialSignalingScore")]
     assay = 'SCT'
-    bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_specificity",spatial_network_name, "_assay_",assay,".rds"))
-    spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$specificity[[cluster_column]]
-    spatial_all_scores = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","LR_specificity")]
-    colnames(spatial_all_scores)[3] = c("specificity_measured")
-    spatial_all_scores$specificity_imputed = spatial_all_scores_pred$LR_specificity
+    bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+    spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
+    spatial_all_scores = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","ScaledSpatialSignalingScore")]
+    colnames(spatial_all_scores)[3] = c("ScaledSpatialSignalingScore_measured")
+    spatial_all_scores$ScaledSpatialSignalingScore_imputed = spatial_all_scores_pred$ScaledSpatialSignalingScore
     spatial_all_scores$dataset = data_name[dataset]
     all_scores = rbind(all_scores,spatial_all_scores)
   }
 }
-saveRDS(all_scores,"/home/ubuntu/ligand-receptor/B4/measured_imputed/specificity_measured_vs_imputed.rds")
+saveRDS(all_scores,"/home/ubuntu/ligand-receptor/B4/measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_0.02.rds")
 
-ggplot(data = all_scores)+geom_point(aes(x=log2(specificity_imputed),y=log2(specificity_measured),color=dataset))+
+ggplot(data = all_scores)+geom_point(aes(x=log2(ScaledSpatialSignalingScore_imputed),y=log2(ScaledSpatialSignalingScore_measured),color=dataset))+
   geom_abline(slope=1,intercept = 0)+
   theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
 
-ggsave("/home/ubuntu/ligand-receptor/B4/measured_imputed/log2_specificity_measured_vs_imputed_color_data.png",width = 14,height=10,units = 'in')
+ggsave("/home/ubuntu/ligand-receptor/B4/measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_maxLRexpr0.2.png",width = 14,height=10,units = 'in')
 
 #print the correlation
-cor(all_scores$specificity_measured,all_scores$specificity_imputed)
+cor(all_scores$ScaledSpatialSignalingScore_measured,all_scores$ScaledSpatialSignalingScore_imputed)

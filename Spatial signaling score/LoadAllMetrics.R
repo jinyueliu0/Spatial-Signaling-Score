@@ -6,7 +6,7 @@
 
 LoadAllMetrics<-function(case_name=NULL,
                          ctrl_name=NULL,
-                         metric = "LR_specificity",
+                         metric = "SpatialSignalingScore",
                          selected_pairs = NULL, # shortlist ligand-receptor pairs
                          cluster_column = NULL,
                          selected_cluster_pairs = NULL, # shortlist celltype pairs

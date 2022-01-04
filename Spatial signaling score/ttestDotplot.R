@@ -153,10 +153,11 @@ ttestDotplot<-function(metric_score,
   x.text <- transpose(as.data.frame(strsplit(clus_sort_names, split = "--")))
   colnames(x.text) = c('ligand', 'receptor','location')
   x.text$ligand.receptor = paste0(x.text$ligand,'--',x.text$receptor)
-  x.text$color = 'black'
+  x.text$color.ligand = 'black'
+  x.text$color.receptor = 'black'
   if (!is.null(highlight)){
-
-  x.text$color[x.text$ligand.receptor %in% highlight] = 'red'
+  x.text$color.ligand[x.text$ligand %in% highlight] = 'red'
+  x.text$color.receptor[x.text$receptor %in% highlight] = 'red'
   }
   
   selDT[, `:=`(LR_comb_location, factor(LR_comb_location, clus_sort_names))]
@@ -172,18 +173,18 @@ ttestDotplot<-function(metric_score,
                          limits=c(min,max))+scale_size_continuous(range = c(5, 0.5),breaks=c(0.01,0.05,0.1,0.2,0.5,0.99)) +
     scale_color_gradientn(colours = c("darkblue", "blue", "white", "red", "darkred"),values=rescale(c(min,0,max)),
                           limits=c(min,max))+labs(x = "celltype-celltype", y = "ligand-receptor_location")+
-    geom_point(data = selDT_circle, aes_string(x = "LR_comb_location",y = "LR_cell_comb"),size = 5.5,shape=1,color='green')+
+    geom_point(data = selDT_circle, aes_string(x = "LR_comb_location",y = "LR_cell_comb"),size = 5.5,shape=1,color='green', stroke = 1.5)+
     #theme(axis.text.y = element_text(),axis.ticks.y = element_line())+
     #theme(axis.text.x = element_text(angle = 90,vjust =0.5, hjust = 1), axis.ticks.x = element_line())+
-    annotate(geom = "text", x=c(0), y = -2.2, label = c('receptor'), size = 4, angle=90,hjust = 0)+
-    annotate(geom = "text", x=c(0), y = -2.7, label = c('ligand'), size = 4, angle=90,hjust = 1)+
-    annotate(geom = "text", x=c(0), y = -5.8, label = c('location'), size = 4, angle=90,hjust = 1)+
-    annotate(geom = "text", y =c(nrow(y.text)+1), x = -5.7, label = c('sender'), size = 4,hjust = 1)+
-    annotate(geom = "text", y = c(nrow(y.text)+1), x = -5.2, label = c('receiver'), size = 4,hjust = 0)+
+    annotate(geom = "text", x=c(0), y = -2.2, label = c('receptor'), size = 4, angle=90,hjust = 0,fontface="bold")+
+    annotate(geom = "text", x=c(0), y = -2.7, label = c('ligand'), size = 4, angle=90,hjust = 1,fontface="bold")+
+    annotate(geom = "text", x=c(0), y = -5.8, label = c('location'), size = 4, angle=90,hjust = 1,fontface="bold")+
+    annotate(geom = "text", y =c(nrow(y.text)+1), x = -5.7, label = c('sender'), size = 4,hjust = 1,fontface="bold")+
+    annotate(geom = "text", y = c(nrow(y.text)+1), x = -5.2, label = c('receiver'), size = 4,hjust = 0,fontface="bold")+
     
-    annotate(geom = "text", x = seq_len(nrow(x.text)), y = -2.2, label = x.text$receptor, size = 3.2,colour = x.text$color, angle=90,hjust = 0)+
-    annotate(geom = "text", x = seq_len(nrow(x.text)), y = -2.7, label = x.text$ligand, size = 3.2,colour = x.text$color, angle=90,hjust = 1)+
-    annotate(geom = "text", x = seq_len(nrow(x.text)), y = -5.8, label = x.text$location, size = 3.2,colour = x.text$color, angle=90,hjust = 1)+
+    annotate(geom = "text", x = seq_len(nrow(x.text)), y = -2.2, label = x.text$receptor, size = 3.2,colour = x.text$color.receptor, angle=90,hjust = 0)+
+    annotate(geom = "text", x = seq_len(nrow(x.text)), y = -2.7, label = x.text$ligand, size = 3.2,colour = x.text$color.ligand, angle=90,hjust = 1)+
+    annotate(geom = "text", x = seq_len(nrow(x.text)), y = -5.8, label = x.text$location, size = 3.2, angle=90,hjust = 1)+
     annotate(geom = "text", y = seq_len(nrow(y.text)), x = -5.7, label = y.text$sender, size = 3.2,hjust = 1)+
     annotate(geom = "text", y = seq_len(nrow(y.text)), x = -5.2, label = y.text$receiver, size = 3.2,hjust = 0)+
     coord_cartesian(ylim = c(0.5, nrow(y.text)+0.5),xlim=c(0.5,nrow(x.text)+0.5),expand = FALSE, clip = "off")+

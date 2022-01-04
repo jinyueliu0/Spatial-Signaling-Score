@@ -1,11 +1,11 @@
-# function to find differential spatial interaction scores
+# function to find differential spatial signaling scores
 # input: mFISH seurat object, with celltypes columns, assay, slots, networks, data directors
 #        case and control dataset name
 #        shortlist celltype pairs and ligand-receptor pairs
 # output:ligand-receptor celltype pairs with all specificity and it's mean control and mean case
 #        and the adjust P value of ttest and normalized mean difference
 
-FindDifferentialInteractionScore<-function(case_name=NULL,
+FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
                                       ctrl_name=NULL,
                                       selected_pairs = NULL, # shortlist ligand-receptor pairs
                                       cluster_column = NULL,
@@ -30,8 +30,8 @@ FindDifferentialInteractionScore<-function(case_name=NULL,
   # read all spatial interaction scores from 12 datasets
   for(dataset in c(ctrl_name,case_name)){
     data_folders = paste0(data_dir,dataset,'/')
-    bo_test<-readRDS(paste0(data_folders,save.id,"_Seurat_object_specificity",spatial_network_name,"_assay_",assay,".rds"))
-    spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['specificity']][[cluster_column]]
+    bo_test<-readRDS(paste0(data_folders,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name,"_assay_",assay,".rds"))
+    spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['SpatialSignalingScore']][[cluster_column]]
     spatial_all_scores<-spatial_all_scores[spatial_all_scores$LR_cell_comb %in% combn_DT$LR_cell_comb,]
     spatial_all_scores$LR_CC <- paste0(spatial_all_scores$LR_comb,'---',spatial_all_scores$LR_cell_comb)
     
@@ -44,7 +44,7 @@ FindDifferentialInteractionScore<-function(case_name=NULL,
     #save the spatial interaction scores of this dataset into data.frame
     data.table::setorder(spatial_all_scores, LR_CC)
     data.table::setorder(score_all_dataset_in, LR_CC)
-    score_all_dataset_in[[dataset]] = spatial_all_scores$interaction_score
+    score_all_dataset_in[[dataset]] = spatial_all_scores$SpatialSignalingScore
     #combine data with or wo the specificity
     score_all_dataset = rbind(score_all_dataset_in,score_all_dataset_not)
   }
