@@ -2,9 +2,11 @@
 
 ## SpatialDE
 
-## Python
+## Spot assignment
 1. DET and cell area
 2. Spot assignment
 
-## R
+## Spatial purity index
+
+## Spatial signaling score
 1. Preprocessing
