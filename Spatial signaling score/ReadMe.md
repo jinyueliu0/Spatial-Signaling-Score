@@ -1,5 +1,7 @@
 # Spatial signaling score
-Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell type pairs using imputed gene expression values
+Script to calculate spatial signaling score and differential spatial signaling score
+
+**Spatial signaling score**: Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell type pairs using imputed gene expression values
 
 ## 1. Cell-cell contact graph
 Run **create_spatial_network_for_touched_cells.py**
