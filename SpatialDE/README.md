@@ -3,7 +3,7 @@ Script to run SpatialDE and AEH and plot results
 ## This repo contains:
 1. **SpatialDE_AEH_pipline.ipynb** 
    - Main pipeline notebook.
-   - Run step by step to implemente spatialDE and AEH
+   - Run step by step to implement spatialDE and AEH
 2. Functions: **base.py, utils.py, plot_utils.py** 
    - Utils scripts for running spatialDE and plotting.
 3. Results: **membership_XX_14groups.txt** 
