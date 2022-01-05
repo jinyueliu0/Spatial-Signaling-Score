@@ -12,10 +12,13 @@ Run "Spatialsignalingscore_main.R" step by step.
     - Load cell-cell contact graph
     - Calculate proportion of interacting receiver cells per celltype pair
 2. "CalculateSpatialSignalingScore.R"
-    - calculate spatial signaling score
+    - calculate spatial signaling score for each dataset
 3.  "FindDifferentialSpatialSignalingScore.R"
     - Measure case-control difference for spatial signaling score
-    - Two-tailed Welch’s T-test Assess significance in normalized mean difference for case and control
+    - Assess significance in normalized mean difference for case and control using Two-tailed Welch’s T-test
     - For each cell type pair, p-values from all ligand-receptor interactions were used as input to fdrtool to re-estimate p-values
 4.  "ttestDotplot.R"
     - Visualize differential spatial signaling score using Dotplot
+5. "LoadAllMetrics.R"
+    - Load the scaled spatial signaling score per celltype pair per ligand-receptor for all dataset
+    - Calculate the mean scaled spatial signaling score per celltype pair per ligand-receptor within diagnosis
