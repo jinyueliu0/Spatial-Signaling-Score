@@ -1,5 +1,5 @@
 # SpatialDE
-Script to run SpatialDE and AEH and ploting results
+Script to run SpatialDE and AEH and plot results
 ## This repo contains:
 1. **SpatialDE_AEH_pipline.ipynb** 
    - Main pipeline notebook.
