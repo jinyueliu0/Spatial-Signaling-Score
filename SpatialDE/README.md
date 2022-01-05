@@ -6,5 +6,5 @@
 4. **getcoords.ijm** macro script for extracting coordinates of ROI from Template Maching Folder result in ImageJ.
 5. **TemplateMatching.ipynb** utility notebook for Template Matching. 
 ### inside input/
-3. **coords_smfish_merged_B4_XX.hdf5** raw input files of merfish data.
-4. **B4_spaDE_Author_XX.csv** saved SpatialDE results in csv on 150 X 150 pixel binned gene counts of merfish data.
+1. **coords_smfish_merged_B4_XX.hdf5** raw input files of merfish data.
+2. **B4_spaDE_Author_XX.csv** saved SpatialDE results in csv on 150 X 150 pixel binned gene counts of merfish data.
