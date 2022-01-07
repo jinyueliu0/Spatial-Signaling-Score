@@ -15,6 +15,7 @@ This software has been tested on the following versions of software packages:
 6. scikit-image: 0.16.2
 7. scikit-learn: 0.22.1
 8. scipy: 1.5.2
+9. opencv-python: 4.4.0.44
 
 ## Demo
 1. **SpatialPurityIndex_main.py**
