@@ -3,6 +3,28 @@ Script to calculate spatial signaling score and differential spatial signaling s
 
 **Spatial signaling score**: Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell type pairs using imputed gene expression values
 
+## Software requirements:
+### python 
+This software has been tested on the following versions of software packages:
+1. Python 3.6.5
+2. numpy: 1.19.1
+3. pandas: 1.0.3
+4. matplotlib: 3.3.2
+5. scikit-image: 0.16.2
+6. PIL： 8.0.1
+7. opencv-python: 4.4.0.44
+ 
+### R
+1. patchwork: 1.1.1
+2. Rmisc: 1.5
+3. reticulate: 1.22
+4. data.table: 1.14.2
+5. readxl: 1.3.1
+6. reshape2: 1.4.4
+7. pheatmap: 1.0.12
+8. Seurat: 4.0.2
+
+## Demo
 ## 1. Cell-cell contact graph
 Run **create_spatial_network_for_touched_cells.py**
 
