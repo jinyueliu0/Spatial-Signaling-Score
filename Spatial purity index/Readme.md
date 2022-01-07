@@ -24,3 +24,8 @@ This software has been tested on the following versions of software packages:
    - Do ttest on case and control of purity and calculate p values 
 3. **npy_to_csv.py**
    - Transfer results from .npy format to .csv format
+
+# Citations
+
+
+# Authors
