@@ -1,5 +1,22 @@
 # SpatialDE
 Script to run SpatialDE and AEH and plot results
+# Prerequisites
+## System requirements:
+A computer that can run Python, with at least 16 GB of RAM. No non-standard hardware is required.
+
+## Software requirements:
+This software has been tested on the following versions of software packages:
+1. Python 3.6.5
+2. numpy: 1.19.1
+3. pandas: 1.0.3
+4. matplotlib: 3.3.2
+5. seaborn: 0.10.0
+6. scikit-image: 0.16.2
+7. scikit-learn: 0.22.1
+8. scipy: 1.5.2
+9. opencv-python: 4.4.0.44
+10. ...spatialDE package...
+
 ## This repo contains:
 1. **SpatialDE_AEH_pipline.ipynb** 
    - Main pipeline notebook.
