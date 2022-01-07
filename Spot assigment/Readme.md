@@ -14,9 +14,10 @@ This software has been tested on the following versions of software packages:
 6. scikit-image: 0.16.2
 7. scikit-learn: 0.22.1
 8. scipy: 1.5.2
-9. h5py: 2.10.0
-10. PIL： 8.0.1
-11. tiffile: 2020.6.3
+9. opencv-python: 4.4.0.44
+10. h5py: 2.10.0
+11. PIL： 8.0.1
+12. tiffile: 2020.6.3
 
 ## Demo
 1. **segment_unsegmented_cell.py**
