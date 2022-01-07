@@ -17,7 +17,7 @@ This software has been tested on the following versions of software packages:
 8. scipy: 1.5.2
 9. opencv-python: 4.4.0.44
 
-## Demo
+## This repo contains:
 1. **SpatialPurityIndex_main.py**
    - Main script to calculate spatial purity index
 2. **Plotting_purity.py**
