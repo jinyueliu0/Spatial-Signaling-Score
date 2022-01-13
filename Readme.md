@@ -1,17 +1,15 @@
 # brnoig_manuscript
+This manuscript include 4 pipelines for brain organoid analysis
 
-## SpatialDE
-SpatialDE and AEH script and plotting
+## 1. SpatialDE
+The pipeline using SpatialDE and AEH methods to indentify and cluster spatialy variable genes
 
-## Spot assignment
-1. Spot assignment script
-2. EDT(Euclidean distance transfrom) and cell area calculation
+## 2. Spot assignment
+1. The pipeline to assignment RNA spots into cells using binary search algorithm
+2. EDT(Euclidean distance transfrom) was used to count cell area
 
-## Spatial purity index
-Spatial purity index script and plotting
+## 3. Spatial purity index
+The script of spatial purity index: to quantify spatial arrangement of two contrasting cell types in a region of interest.
 
-## Spatial signaling score
-1. Cell-cell contact graph
-2. Spatial signaling score
-3. Differential spatial signalinf score
-4. Ploting
+## 4. Spatial signaling score
+The pipeline of creating cell-cell contact graph and calculating spatial signaling score, differential spatial signalinf score
