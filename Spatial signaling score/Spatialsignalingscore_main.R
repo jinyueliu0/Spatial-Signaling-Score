@@ -33,7 +33,7 @@ source("/home/ubuntu/AnalysisSpatialNetworks.R")
 >>>>>>> 976cc3b6f5996e8ca5c97e3f814275a1de97601d
 
 #-----------------------------initialze all paremeters and path, must run every times-------------------------------
-lib='B4'
+lib='panel1'
 step4_option = read.table(paste0('/home/ubuntu/preprocessed_results_filtered/',lib,'/QC_step4_option_',lib,'.txt'),header = TRUE)
 #all dataset name in this library
 data_name = as.character(step4_option[,1])
@@ -52,9 +52,9 @@ assay = 'SCTpred'
 #                                         2:demoninator being # of all receiver cells,
 save.id = 2 # defualt is 2
 # directory of results for all dataset
-data_dir = '/home/ubuntu/ligand-receptor/B4/'
+data_dir = '/home/ubuntu/ligand-receptor/panel1/'
 # directory of results for t-test
-data_dir_ttest = '/home/ubuntu/ligand-receptor/B4/ttest/'
+data_dir_ttest = '/home/ubuntu/ligand-receptor/panel1/ttest/'
 # choose the clusters to be processed 
 # predicted labels from label transfer: 'celltype.rpca.merge': fine clusters, 'cellgroups.rpcaA':course clusters
 # de novo clustering labels: 'celltype': fine clusters, 'cellgroupsA':course clusters
@@ -63,10 +63,10 @@ cluster_column = "celltype.rpca.merge"
 #                             'SN_touched':two cells are touched, juxtacrine signalling 
 spatial_network_name = 'SN_touched'
 #subset dataset name by diagnosis
-ctrl_name = c('20200219_WK_T1_B4_220','20200221_WK_T1_B4_40','20200225_WK_T1_B4_69',
-              '20200309_WK_T1_B4_220','20200627_WK_T1_B4_40')
-case_name = c('20200219_WK_T1_B4_230','20200221_WK_T1_B4_12','20200225_WK_T1_B4_53','20200306_WK_T1_B4_218',
-              '20200306_WK_T1_B4_219','20200309_WK_T1_B4_230','20200623_WK_T1_B4_218')
+ctrl_name = c('1_panel1_CW60220F','2_panel1_CW60040F','3_panel1_CW20069F',
+              '5_panel1_CW60220F','7_panel1_CW60040F')
+case_name = c('1_panel1_CW60230E','2_panel1_CW20012E','3_panel1_CW20053A','4_panel1_CW60218E',
+               '4_panel1_CW60219E','9_panel2_CW60230E','6_panel1_CW60218E')
 # thresold of proportion of interacting receiver cells
 prop_thrd = 0.2
 # load the SFARI genes list
