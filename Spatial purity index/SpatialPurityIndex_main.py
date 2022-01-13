@@ -158,14 +158,14 @@ if __name__ == "__main__":
     # get the root path of all datasets
     root_path = os.getcwd()
     dir_path = os.path.dirname(root_path)
-    ctrl_name =['20200219_WK_T1_B4_220','20200221_WK_T1_B4_40','20200225_WK_T1_B4_69',
-              '20200309_WK_T1_B4_220','20200627_WK_T1_B4_40']
-    case_name = ['20200219_WK_T1_B4_230','20200221_WK_T1_B4_12','20200225_WK_T1_B4_53','20200306_WK_T1_B4_218',
-              '20200306_WK_T1_B4_219','20200309_WK_T1_B4_230','20200623_WK_T1_B4_218']
-    data_names = ['20200219_WK_T1_B4_220','20200221_WK_T1_B4_40','20200225_WK_T1_B4_69',
-              '20200309_WK_T1_B4_220','20200627_WK_T1_B4_40','20200219_WK_T1_B4_230',
-              '20200221_WK_T1_B4_12','20200225_WK_T1_B4_53','20200306_WK_T1_B4_218',
-              '20200306_WK_T1_B4_219','20200309_WK_T1_B4_230','20200623_WK_T1_B4_218']
+    ctrl_name =['1_panel1_CW60220F','2_panel1_CW60040F','3_panel1_CW20069F',
+                '5_panel1_CW60220F','7_panel1_CW60040F']
+    case_name = ['1_panel1_CW60230E','2_panel1_CW20012E','3_panel1_CW20053A','4_panel1_CW60218E',
+                 '4_panel1_CW60219E','9_panel2_CW60230E','6_panel1_CW60218E']
+    data_names = ['1_panel1_CW60220F','2_panel1_CW60040F','3_panel1_CW20069F',
+                  '5_panel1_CW60220F','7_panel1_CW60040F','1_panel1_CW60230E',
+                  '2_panel1_CW20012E','3_panel1_CW20053A','4_panel1_CW60218E',
+                  '4_panel1_CW60219E','9_panel2_CW60230E','6_panel1_CW60218E']
     data_select = ['20200221_WK_T1_B4_40','20200221_WK_T1_B4_12']
     #%% normalize the distance for each bud and save as txt.file
     if True:
