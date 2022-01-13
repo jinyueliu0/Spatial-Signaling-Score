@@ -19,13 +19,13 @@ Image.MAX_IMAGE_PIXELS = 3689461405
 start = time.time()
 
 root_path = os.getcwd()
-lib = 'B4'
+lib = 'panel1'
 dir_path = os.path.dirname(root_path) + '/final_output_nov20/' + lib #+ '/ready'
 
 dir_files = os.listdir(dir_path) 
 #print(dir_files)
 #quit( )
-for file_path in dir_files[4:5]:
+for file_path in dir_files:
     print(file_path)
     start = time.time()
     if file_path =='ready':
