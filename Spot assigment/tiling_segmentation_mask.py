@@ -25,7 +25,7 @@ if __name__ == "__main__":
     #%% load input data
     # get the root path of all datasets
     root_path = os.getcwd()
-    dir_path = os.path.dirname(root_path) + '/final_output_nov20/B4'
+    dir_path = os.path.dirname(root_path) + '/final_output_nov20/panel1'
     # get the folder name of all datasets
     dir_files=os.listdir(dir_path) 
     
