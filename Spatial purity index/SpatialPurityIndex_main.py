@@ -162,10 +162,7 @@ if __name__ == "__main__":
                 '5_panel1_CW60220F','7_panel1_CW60040F']
     case_name = ['1_panel1_CW60230E','2_panel1_CW20012E','3_panel1_CW20053A','4_panel1_CW60218E',
                  '4_panel1_CW60219E','9_panel2_CW60230E','6_panel1_CW60218E']
-    data_names = ['1_panel1_CW60220F','2_panel1_CW60040F','3_panel1_CW20069F',
-                  '5_panel1_CW60220F','7_panel1_CW60040F','1_panel1_CW60230E',
-                  '2_panel1_CW20012E','3_panel1_CW20053A','4_panel1_CW60218E',
-                  '4_panel1_CW60219E','9_panel2_CW60230E','6_panel1_CW60218E']
+    data_names = case_name+ctrl+name
     
     #%% normalize the distance for each bud and save as txt.file
     if True:
