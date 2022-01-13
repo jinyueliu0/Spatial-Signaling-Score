@@ -25,7 +25,7 @@ import processTiles_test as pt
 from skimage import io
 
 root_path = os.getcwd()
-lib = 'B4'
+lib = 'panel1'
 dir_path = os.path.dirname(root_path) + '/final_output_nov20/' + lib #+ '/ready'
 
 dir_files=os.listdir(dir_path)
