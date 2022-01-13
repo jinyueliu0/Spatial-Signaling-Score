@@ -136,7 +136,7 @@ if __name__ == "__main__":
     
     # get the root path of all datasets
     root_path = os.getcwd()
-    dir_path = os.path.dirname(root_path) + '/final_output_nov20/B4' 
+    dir_path = os.path.dirname(root_path) + '/final_output_nov20/panel1' 
     
     # get the folder name of all datasets
     dir_files=os.listdir(dir_path) 
@@ -151,7 +151,7 @@ if __name__ == "__main__":
             continue
     
         frame_path = file_path +'/frame_tifffiles/'
-        result_path = os.path.dirname(root_path) + '/spot_assignment/B4' +'/'+file_name + '/'
+        result_path = os.path.dirname(root_path) + '/spot_assignment/panel1' +'/'+file_name + '/'
 
         #load cell coordinates
         cell_loc = pd.read_csv(result_path+'centres_bud_alltiles.csv',delimiter=',')
