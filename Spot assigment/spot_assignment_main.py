@@ -31,7 +31,7 @@ if __name__ == "__main__":
     #%% load input data and create output saving folder
     # get the root path of all datasets
     root_path = os.getcwd()
-    dir_path = os.path.dirname(root_path) + '/final_output_nov20/B4'
+    dir_path = os.path.dirname(root_path) + '/final_output_nov20/panel1'
     # get the folder name of all datasets
     dir_files=os.listdir(dir_path) 
     
@@ -71,7 +71,7 @@ if __name__ == "__main__":
         tileInfo = pd.read_csv(frame_path + 'tiling_coordinates.txt',delimiter='\t')
     
         # create directory to save the output
-        result_path = os.path.dirname(root_path) + '/spot_assignment/B4/'+file_name
+        result_path = os.path.dirname(root_path) + '/spot_assignment/panel1/'+file_name
         if not os.path.exists(result_path):
             os.makedirs(result_path)
     
