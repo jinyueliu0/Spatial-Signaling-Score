@@ -625,11 +625,11 @@ dev.off()
 
 #-----------------------------visualize of positive control lig-rep---------------------------------------------------
 # lig-rep pairs from literature
-lig_rep_positive =  read.csv(file='/home/ubuntu/ligand-receptor/B4/ttest/lig-rec-shortlist_161121.txt')
+lig_rep_positive =  read.csv(file='/home/ubuntu/ligand-receptor/panel1/ttest/lig-rec-shortlist_161121.txt')
 lig_rep_positive_1 = transpose(as.data.frame(strsplit(lig_rep_positive$LR_comb, split = "-")))
 lig_rep_positive_1$LR_comb = paste0(lig_rep_positive_1$V1,'--',lig_rep_positive_1$V2)
 # shortlist celltype pairs
-celltype_select =  read.csv(file='/home/ubuntu/ligand-receptor/B4/ttest/pos-ctrl-shortlist',sep='\t')[,-1]
+celltype_select =  read.csv(file='/home/ubuntu/ligand-receptor/panel1/ttest/pos-ctrl-shortlist',sep='\t')[,-1]
 celltype_select_1 = transpose(as.data.frame(strsplit(celltype_select, split = "--")))
 colnames(celltype_select_1) = c('sender','receiver')
 celltype_select_1$sender.receiver = paste0(celltype_select_1$sender,'--',celltype_select_1$receiver)
@@ -655,7 +655,7 @@ selDT = as.data.table(ScaledSpatialSignalingScore)
 #reshape
 selDT_d = data.table::dcast.data.table(selDT, LR_cell_comb ~LR_comb, value.var = cluster_on, fill = 0)
 rownames = as.character(selDT_d[[1]])
-write.csv(selDT_d,file='/home/ubuntu/ligand-receptor/B4/ttest/pos-ctrl-ScaledSpatialSignalingScore')
+write.csv(selDT_d,file='/home/ubuntu/ligand-receptor/panel1/ttest/pos-ctrl-ScaledSpatialSignalingScore')
 
 # change the row order
 clus_sort_names_row = celltype_select_1$sender.receiver
@@ -792,13 +792,13 @@ for (dataset in c(8:19)){
     all_scores = rbind(all_scores,spatial_all_scores)
   }
 }
-saveRDS(all_scores,"/home/ubuntu/ligand-receptor/B4/measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_0.02.rds")
+saveRDS(all_scores,"/home/ubuntu/ligand-receptor/panel1/measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_0.02.rds")
 
 ggplot(data = all_scores)+geom_point(aes(x=log2(ScaledSpatialSignalingScore_imputed),y=log2(ScaledSpatialSignalingScore_measured),color=dataset))+
   geom_abline(slope=1,intercept = 0)+
   theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
 
-ggsave("/home/ubuntu/ligand-receptor/B4/measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_maxLRexpr0.2.png",width = 14,height=10,units = 'in')
+ggsave("/home/ubuntu/ligand-receptor/panel1/measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_maxLRexpr0.2.png",width = 14,height=10,units = 'in')
 
 #print the correlation
 cor(all_scores$ScaledSpatialSignalingScore_measured,all_scores$ScaledSpatialSignalingScore_imputed)
