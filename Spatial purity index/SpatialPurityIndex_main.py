@@ -166,7 +166,7 @@ if __name__ == "__main__":
                   '5_panel1_CW60220F','7_panel1_CW60040F','1_panel1_CW60230E',
                   '2_panel1_CW20012E','3_panel1_CW20053A','4_panel1_CW60218E',
                   '4_panel1_CW60219E','9_panel2_CW60230E','6_panel1_CW60218E']
-    data_select = ['20200221_WK_T1_B4_40','20200221_WK_T1_B4_12']
+    
     #%% normalize the distance for each bud and save as txt.file
     if True:
         for data in data_names:
