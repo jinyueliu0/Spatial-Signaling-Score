@@ -33,5 +33,5 @@ This software has been tested on the following versions of software packages:
    - Ytility notebook for Template Matching. 
 6. **SpatialDE schematic.png""
    - Schematic of SpatialDE
-   - ![SpatialDE schematic](SpatialDE schematic.png)
+   - ![SpatialDE schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/SpatialDE/SpatialDE%20schematic.png)
 
