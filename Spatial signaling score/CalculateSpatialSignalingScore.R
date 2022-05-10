@@ -6,6 +6,9 @@
 CalculateSpatialSignalingScore<- function(object,
                                cluster_column = NULL, 
                                selected_cluster_pairs = NULL, # shortlist celltype pairs
+                               normalization = TRUE,
+                               scale.factor = 3000,
+                               LARB_cutoff = 1,
                                assay = 'SCT',
                                slot = 'counts',
                                selected_pairs = NULL, # shortlist ligand-receptor pairs
@@ -43,7 +46,10 @@ CalculateSpatialSignalingScore<- function(object,
 
   # get the expression 
   expr_select = GetAssayData(object = object, assay = assay, slot = slot)
-  colnames(expr_select) = Idents(object)
+  if (normalization){
+    expr_select = expr_select/object@meta.data[[paste0("nCount_",assay)]]*scale.factor
+  }
+  colnames(expr_select) = colnames(object)#Idents(object)
   # check if ligand or receptor existing in the expression
   selected_pairs = selected_pairs[selected_pairs$ligand %in% rownames(expr_select),]
   selected_pairs = selected_pairs[selected_pairs$receptor %in% rownames(expr_select),]
@@ -107,15 +113,14 @@ CalculateSpatialSignalingScore<- function(object,
       #edge weight in cell-cell contact graph
       LARB_expr = sender.expr*receiver.expr
 
-      # calculate spatial interaction score
       if (nrow(subset_annot_network)!=1){
         if (save.id ==1){
           # remove noise with small edge weight
-          LARB_expr[which(LARB_expr<0.1)] = 0
+          LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
           # denominator: # of interacting reveiver cells
           LARB_expr = rowSums(LARB_expr)/nr_interacted_cells[[cell_type_2]]
         } else{ #save.id=2
-          LARB_expr[which(LARB_expr<0.1)] = 0
+          LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
           # denominator: # of all reveiver cells
           LARB_expr = rowSums(LARB_expr)/nr_cells_selected[[cell_type_2]]
         }

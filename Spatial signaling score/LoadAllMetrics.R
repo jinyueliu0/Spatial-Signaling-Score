@@ -32,8 +32,8 @@ LoadAllMetrics<-function(case_name=NULL,
   # read all specificities from 12 datasets
   for(dataset in c(ctrl_name,case_name)){
     data_folders = paste0(data_dir,dataset,'/')
-    bo_test<-readRDS(paste0(data_folders,save.id,"_Seurat_object_specificity",spatial_network_name,"_assay_",assay,".rds"))
-    spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['specificity']][[cluster_column]]
+    bo_test<-readRDS(paste0(data_folders,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name,"_assay_",assay,".rds"))
+    spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['SpatialSignalingScore']][[cluster_column]]
     spatial_all_scores<-spatial_all_scores[spatial_all_scores$LR_cell_comb %in% combn_DT$LR_cell_comb,]
     spatial_all_scores$LR_CC <- paste0(spatial_all_scores$LR_comb,'---',spatial_all_scores$LR_cell_comb)
     
