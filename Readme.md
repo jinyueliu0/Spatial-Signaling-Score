@@ -1,4 +1,4 @@
-# brnoig_manuscript
+# brnorg_manuscript
 This manuscript include 4 pipelines for brain organoid analysis
 
 ## 1. SpatialDE
