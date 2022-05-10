@@ -31,4 +31,7 @@ This software has been tested on the following versions of software packages:
    - Macro script for extracting coordinates of ROI from Template Maching Folder result in ImageJ.
 5. **TemplateMatching.ipynb** 
    - Ytility notebook for Template Matching. 
+6. **SpatialDE schematic.png""
+   - Schematic of SpatialDE
+   - ![plot](./SpatialDE schematic.png)
 
