@@ -33,6 +33,10 @@ This software has been tested on the following versions of software packages:
      - **functions_create_GC.py**
 5. **EDT_computeCellArea.py**
    - Count the cell area
+6. **spot_assignment_flowchart.png**
+   - Schematic of Spot assigment
+   - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart.png)
+
 
 # Citations
 
