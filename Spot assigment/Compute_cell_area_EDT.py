@@ -136,7 +136,7 @@ if __name__ == "__main__":
     
     # get the root path of all datasets
     root_path = os.getcwd()
-    dir_path = os.path.dirname(root_path) + '/final_output_nov20/panel1' 
+    dir_path = os.path.dirname(root_path) + '/panel1' 
     
     # get the folder name of all datasets
     dir_files=os.listdir(dir_path) 
@@ -150,7 +150,6 @@ if __name__ == "__main__":
             print('No ',file_path)
             continue
     
-        frame_path = file_path +'/frame_tifffiles/'
         result_path = os.path.dirname(root_path) + '/spot_assignment/panel1' +'/'+file_name + '/'
 
         #load cell coordinates
@@ -159,19 +158,17 @@ if __name__ == "__main__":
         # align spots coordinates with segmentation mask
         # as our spots coordinates and segmentation mask aligned perfect, no need shift
         # the x and y shift of the spots coordinates with respect to the segmentation image:
-        xshift = 0#alignment['xshift'][0] # pixels--> crop +xshift the right side of the segmentation image. 
-        yshift = 0#alignment['yshift'][0] # pixels--> crop the top yshift pixels of the seg image
+        xshift = 0 # pixels--> crop +xshift the right side of the segmentation image. 
+        yshift = 0 # pixels--> crop the top yshift pixels of the seg image
         shift = list((xshift, yshift))
-        if not os.path.exists(frame_path):
-            print("No such folder!")
-            continue
+
         if not os.path.exists(result_path):
             os.mkdir(result_path)
         
         files_name = os.listdir(file_path)
         seg_file_name = []
         for file in files_name:
-            if file.endswith('55.tif'):
+            if file.endswith('masks.tif'):
                 seg_file_name = file_path + '/' + file
                 break
 
@@ -203,7 +200,7 @@ if __name__ == "__main__":
         width = seg_file.shape[1]
         height = seg_file.shape[0]
 
-        #%% expand bounaries    
+        #%% expand boundaries    
         labels_sofar = expand_boundaries(
                     seg_file,
                     pad = pad_amount,
