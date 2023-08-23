@@ -3,43 +3,43 @@
 #        some paremeters
 # output: plot
 
-ttestDotplot<-function(metric_score,
-                       size="p.value", # representation of the dot size, "p.value" or "p.adjust"
-                       diff="mean_diff_normalized",
-                       color="mean_diff", # representation of the dot color,"mean_diff", or "normalized_mean_diff"
-                       mean_lig = NULL, #mean_lig expression for sender cells
-                       mean_rec = NULL, #mean_receptor expression for receiver cells
-                       meanlig_thr = NULL, # threshold for mean_lig
-                       meanrec_thr = NULL, # threshold for mean_rec
-                       filtering = TRUE, # if do filtering or not
-                       thr.pvalue = NULL, # threshold for p.value
-                       thr.diff = NULL, #threshold for mean difference of normalized mean difference, depend on the color
-                       thr.padjust = NULL, # threshold for p.adjust
-                       orderby = 'p.value', # order the top significant differential interaction score by
-                       top_num_per_pair = 1000, #choose the top pairs per celltype pais to visualize
-                       cluster_on = "mean_diff", # clustering col or row by, follow size or color metircs
-                       max_diff=NULL, # maximum of color scale
-                       results_folder = NULL, 
-                       cluster_column=NULL, # 
-                       spatial_network_name=NULL,
-                       assay=NULL,
-                       selected_pairs=NULL, # shortlist ligand-receptor pairs
-                       selected_clusters_pairs = NULL,#
-                       sfari = NULL , #save name with safari or not
-                       p.circle = NULL, # the green circle determined thresold of P.value or P.adjust
-                       save.id=NULL, # method 
-                       highlight = NULL, # list of ligand-receptor pairs text with red color highlight
-                       thr.padjust.BH = NULL, # threshold for p.adjust.BH
-                       top_num_all= NULL, #choose the top pairs for all interaction scores to visualize
-                       clustering=c("both","col","row","none"), # choose if clustering col or row
-                       cluster_order_row = NULL, # given the order of row
-                       cluster_order_col = NULL, # given the order of col
-                       saving_name = NULL, # saving name end with
-                       metrics = NULL, # what the metrics use
-                       w.adjust = 7, # adjust the width
-                       h.adjust = 6,
-                       fontsize = 5,
-                       dotsize = 5.5){ # adjust the height 
+Dotplot<-function(metric_score,
+                   size="p.value", # representation of the dot size, "p.value" or "p.adjust"
+                   diff="mean_diff_normalized",
+                   color="mean_diff", # representation of the dot color,"mean_diff", or "normalized_mean_diff"
+                   mean_lig = NULL, #mean_lig expression for sender cells
+                   mean_rec = NULL, #mean_receptor expression for receiver cells
+                   meanlig_thr = NULL, # threshold for mean_lig
+                   meanrec_thr = NULL, # threshold for mean_rec
+                   filtering = TRUE, # if do filtering or not
+                   thr.pvalue = NULL, # threshold for p.value
+                   thr.diff = NULL, #threshold for mean difference of normalized mean difference, depend on the color
+                   thr.padjust = NULL, # threshold for p.adjust
+                   orderby = 'p.value', # order the top significant differential interaction score by
+                   top_num_per_pair = 1000, #choose the top pairs per celltype pais to visualize
+                   cluster_on = "mean_diff", # clustering col or row by, follow size or color metircs
+                   max_diff=NULL, # maximum of color scale
+                   results_folder = NULL, 
+                   cluster_column=NULL, # 
+                   spatial_network_name=NULL,
+                   assay=NULL,
+                   selected_pairs=NULL, # shortlist ligand-receptor pairs
+                   selected_clusters_pairs = NULL,#
+                   sfari = NULL , #save name with safari or not
+                   p.circle = NULL, # the green circle determined thresold of P.value or P.adjust
+                   save.id=NULL, # method 
+                   highlight = NULL, # list of ligand-receptor pairs text with red color highlight
+                   thr.padjust.BH = NULL, # threshold for p.adjust.BH
+                   top_num_all= NULL, #choose the top pairs for all interaction scores to visualize
+                   clustering=c("both","col","row","none"), # choose if clustering col or row
+                   cluster_order_row = NULL, # given the order of row
+                   cluster_order_col = NULL, # given the order of col
+                   saving_name = NULL, # saving name end with
+                   metrics = NULL, # what the metrics use
+                   w.adjust = 7, # adjust the width
+                   h.adjust = 6,
+                   fontsize = 5,
+                   dotsize = 5.5){ # adjust the height 
   require(scales)
   # subset the interaction score for shortlist ligand-receptor pairs
   if (!is.null(selected_pairs))   metric_score = metric_score[metric_score$LR_comb %in% selected_pairs$LR_comb,]
