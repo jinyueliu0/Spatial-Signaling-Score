@@ -30,7 +30,6 @@ for file_path in dir_files:
     if os.path.isdir(dir_path+'/'+file_path):
         # specify the directory
         coord_path = dir_path + '/'+ file_path
-        frame_path = dir_path + '/'+ file_path +'/frame_tifffiles/'
         result_path = os.path.dirname(root_path) + '/unseg_cell_mask/' + lib +'/'+file_path + '/'
         if not os.path.exists(result_path):
             print(result_path)
