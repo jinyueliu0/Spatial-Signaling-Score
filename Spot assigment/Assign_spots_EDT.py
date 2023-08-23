@@ -16,7 +16,7 @@ import scipy.ndimage as ndimage
 import warnings
 from PIL import Image
 import pandas as pd
-import copy # do a deepcopy of nested dictionaries. 
+import copy 
 from scipy.ndimage import binary_fill_holes
 from skimage.measure import label, regionprops
 from skimage.color import label2rgb
@@ -128,18 +128,19 @@ def expand_boundaries(label_image:np.ndarray,
     labels_sofar = labels_sofar[pad:-pad,pad:-pad]
     return labels_sofar,cell_location, min_distance_sofar, region_dict
 
-dir_path = '/home/ubuntu/oldB4/'
+dir_path = '/home/ubuntu/panel1/'
 
 dir_files=os.listdir(dir_path)
 print(dir_files)
-#quit()
+
 qc_plot = True
 assign_spot = True
 dilation = True
 cal_area = True
 filter_spots_unseg_cell = True
 dialated_px = 15
-for file_path in dir_files[8:]:
+
+for file_path in dir_files:
     if os.path.isdir(dir_path+'/'+file_path):
         start_time = time.time()
         print("processing dataset ", file_path)
@@ -164,15 +165,18 @@ for file_path in dir_files[8:]:
         
         print(f"x coord max is {x_max}")
         print(f"y coord max is {y_max}")
-        
+
+        # binarize mask of segmented nuclei
         seg_mask_unique = np.zeros(seg_mask.shape)
         seg_mask_unique[np.where(seg_mask!=0)] = 1
+        
         print("load dapi...")
         dapi  = plt.imread(dir_path +'/'+file_path + "/Stitched_dapi.tiff")
         
         threshold = np.median(dapi[np.where(seg_mask>0)])
         print("threshold for cells is ",threshold)
-        if False:
+        
+        if qc_plot:
             dapi_overlap = np.zeros((dapi.shape[0],dapi.shape[1],3))
             dapi_overlap[...,0] = dapi/np.max(dapi)/2+seg_mask_unique/2
             dapi_overlap[...,1] = dapi/np.max(dapi)/2
@@ -202,21 +206,19 @@ for file_path in dir_files[8:]:
                         store_crops = False,
                         verbose = False,
                     )
-            #plot minimum distances
-            #----------------------
-           
+            #plot minimum distances         
             fig, ax = plt.subplots(figsize=(min_distance_sofar.shape[1]/1000, min_distance_sofar.shape[0]/1000))
             ax.imshow(min_distance_sofar, cmap = "viridis")
             plt.savefig(dir_path +'/'+file_path+'/min_distance_sofar.png',dpi=300)
            
-            #plot labels
-            #-----------  
+            #plot labels  
             tifffile.imsave(dir_path +'/'+file_path +'/labels_sofar.tiff',labels_sofar)   
-            
             
             #save cell_locations
             cell_location.to_csv(dir_path +'/'+file_path +'/cell_location.csv')
         print(f"EDT taking {time.time()-start_time} s")   
+
+        # generate non-segmented mask
         start_time = time.time()
         num_genes_filter = 0   
         if filter_spots_unseg_cell:
@@ -225,38 +227,17 @@ for file_path in dir_files[8:]:
             else:
                 print("filter spots in unseg cell...")
                 
+                # Binarize mask of Dapi signal
                 dapi_mask = np.ones(dapi.shape)
                 dapi_mask[np.where(dapi<=threshold)] = 0
                 
                 dapi_overlap = np.zeros((dapi.shape[0],dapi.shape[1],3))
-                '''
-                dapi_overlap[...,0] = dapi/np.max(dapi)/2
-                dapi_overlap[...,1] = dapi/np.max(dapi)/2+dapi_mask/2
-                dapi_overlap[...,2] = dapi/np.max(dapi)/2
-                plt.imsave(dir_path +'/'+file_path +'/dapi_mask.png',dapi_overlap)
-                '''
+
+                # generate binarized mask of non-segmented region
                 unseg_cells_mask = dapi_mask - seg_mask_unique
                 unseg_cells_mask[np.where(unseg_cells_mask==-1)] = 0
                 del dapi_mask
-                # dapi_overlap *=0
-                # dapi_overlap[...,0] = dapi/np.max(dapi)/2+unseg_cells_mask/2
-                # dapi_overlap[...,1] = dapi/np.max(dapi)/2
-                # dapi_overlap[...,2] = dapi/np.max(dapi)/2
-                '''
-                # plt.imsave(dir_path +'/'+file_path +'/unseg_cell_mask.png',dapi_overlap)
-                kernel_size = 30
-                kernel_mask = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(kernel_size,kernel_size))
-            
-                unseg_cells_mask = cv2.erode(unseg_cells_mask,kernel_mask,1)
-                # dapi_overlap *= 0
-                # dapi_overlap[...,0] = dapi/np.max(dapi)/2+mask_erosion/2
-                # dapi_overlap[...,1] = dapi/np.max(dapi)/2
-                # dapi_overlap[...,2] = dapi/np.max(dapi)/2
-                # plt.imsave(dir_path +'/'+file_path +'/unseg_cell_mask_erode_{}.png'.format(kernel_size), dapi_overlap)
-                kernel_size = 20
-                kernel_mask = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(kernel_size,kernel_size))
-                unseg_cells_mask = cv2.dilate(unseg_cells_mask,kernel_mask,1)
-                '''
+
                 dapi_overlap *= 0
                 dapi_overlap[...,0] = dapi/np.max(dapi)/2+seg_mask_unique/2
                 dapi_overlap[...,1] = dapi/np.max(dapi)/2+unseg_cells_mask/2
@@ -266,7 +247,9 @@ for file_path in dir_files[8:]:
                 cv2.imwrite(dir_path +'/'+file_path +'/unseg_cell_mask.png', unseg_cells_mask)
 
             print(f"filtering unseg cells spots taking {time.time()-start_time} s")   
+            
             start_time = time.time()
+        # assign RNA spots to each segmented cell
         if assign_spot:
             if qc_plot:
                 print("plot RNA spots into dapi and dilated seg mask...")
@@ -276,6 +259,7 @@ for file_path in dir_files[8:]:
                 dapi_overlap[...,0] = dapi/np.max(dapi)/2+seg_mask_unique/2
                 dapi_overlap[...,1] = dapi/np.max(dapi)/2+unseg_cells_mask/2
                 dapi_overlap[...,2] = dapi/np.max(dapi)/2+labels_sofar_unique/2-seg_mask_unique/2
+                
             print("spot assignment...")
             num_directly_assigned = 0
             num_near_assigned = 0
@@ -294,6 +278,8 @@ for file_path in dir_files[8:]:
                 all_assigned = np.where(labels_sofar[y_coords,x_coords]>0)[0]
                 un_assigned = np.where(labels_sofar[y_coords,x_coords]==0)[0]
                 near_assigned = np.setdiff1d(all_assigned, directly_assigned)
+
+                #filter spots
                 if filter_spots_unseg_cell:
                     directly_assigned = np.setdiff1d(directly_assigned, filtered)
                     all_assigned = np.setdiff1d(all_assigned, filtered)
@@ -360,7 +346,8 @@ for file_path in dir_files[8:]:
                 plt.imsave(dir_path +'/'+file_path +'/qc_dapi_dilated segmask_overlap.png',dapi_overlap)
                 del dapi_overlap
             print(f"assign spots taking {time.time()-start_time} s")   
-            start_time = time.time()    
+            start_time = time.time()   
+        # compute cell araa
         if cal_area:  
             width = labels_sofar.shape[1]
             height = labels_sofar.shape[0]
