@@ -20,28 +20,17 @@ This software has been tested on the following versions of software packages:
 12. tiffile: 2020.6.3
 
 ## Demo
-1. **segment_unsegmented_cell.py**
-   - Create unsegmented mask for failed segmented cells
-2. **filtering_spots_in_unsegmented_mask.py**
-   - Filtering spots located in unsegmented mask
-3. **tiling_segmentation_mask.py**
-   - Tiling segmentation mask into 3x3 tiled images
-4. **spot_assignment_main.py**
-   - Main pipeline for spot assignment: assign spots into cells
-   - Functions:
-     - **processTiles_test.py**
-     - **functions_create_GC.py**
-5. **EDT_computeCellArea.py**
-   - Count the cell area using Euclidean Distance transform (EDT)
-6. **spot_assignment_flowchart.png**
-   - Schematic of Spot assigment using binary search method
-   - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart.png)
-7. **spot_assignment_flowchart_EDT.png**
-   - Schematic of Spot assigment using EDT
+1. **Generate_mask_non-segmented.py**
+   - Create mask from non-segmented regions of each DAPI image.
+2. **Filter_spots.py**
+   - Filter out spots located in non-segmented regions.
+3. **EDT_spot_assignment_main.py**
+   - Main script: assign RNA spots to segmented cells by EDT (Euclidean Distance transform).
+4. **EDT_computeCellArea.py**
+   - Count the cell area using EDT.
+5. **spot_assignment_flowchart_EDT.png**
+   - Schematic of spot assigment using EDT
    - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart_EDT.png)
-
-
-# Citations
 
 
 # Authors
