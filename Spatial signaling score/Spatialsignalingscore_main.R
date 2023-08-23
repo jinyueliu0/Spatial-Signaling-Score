@@ -16,7 +16,7 @@ source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
 source("/home/ubuntu/SpatialSignalingScore/GenerateSpatialNetwork.R")
 source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore.R")
-source("/home/ubuntu/SpatialSignalingScore/Dotplot.R")
+source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
 #-----------------------------initialze all paremeters and path, must run every times-------------------------------
@@ -647,7 +647,7 @@ pair_order = expand.grid(selected_clusters,selected_clusters)
 pair_order$sender.receiver = paste0(pair_order$Var2,'--',pair_order$Var1)
 
 # plot the ttest results
-lig.rep_order = ttestDotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
+lig.rep_order = VisualizeS3Dotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
              filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
              orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
              cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_ttest,
@@ -662,7 +662,7 @@ write.csv(lig.rep_order,paste0(data_dir_ttest,save.id,sfari,"_lig-rep_id_top",to
 cluster_order_col = read.csv(paste0(data_dir_ttest,save.id,sfari,"_lig-rep_id_top",top_num_all,
                                     "_padj",thr.padjust,"_absNMD",thr.diff,"_orderbyreceptor_jy2.csv"))
 cluster_order_col = paste0(cluster_order_col$ligand.receptor,"--",cluster_order_col$location)
-lig.rep_order = ttestDotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
+lig.rep_order = VisualizeS3Dotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
                              filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
                              orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
                              cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_ttest,
