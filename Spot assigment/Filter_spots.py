@@ -56,7 +56,7 @@ for file_path in dir_files:
         f1.write("\n{}\t{}".format(file_path, num_genes_all))
         
         print(file_path, "\t", num_genes_all)
-        '''
+        
         num_genes_filter = 0
         
         out= h5py.File(mask_path+'filtered_spots_coords.hdf5','w')
@@ -72,5 +72,5 @@ for file_path in dir_files:
 
         out.close()
         print("filtered gene spots proportion: ", num_genes_filter/num_genes_all)
-        '''
+        
 f1.close()
