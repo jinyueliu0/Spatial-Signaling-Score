@@ -26,7 +26,7 @@ step4_option = read.table(paste0('/home/ubuntu/preprocessed_results_filtered/',l
 data_name = as.character(step4_option[,1])
 
 #get selected ligand-receptor pairs
-selected_pairs = read.csv(file='/home/ubuntu/ligand-receptor-new/selected_ligand-receptor_pairs_latest2020_threshold-1_20210923.txt')
+selected_pairs = read.csv(file='/home/ubuntu/ligand-receptor_old/selected_ligand-receptor_pairs_latest2020_threshold-1_20210923.txt')
 selected_pairs = selected_pairs[,-1]
 selected_pairs$LR_comb = paste0(selected_pairs$ligand,'--',selected_pairs$receptor)
 #format of selected ligand-receptor pairs
@@ -838,7 +838,96 @@ hist(ScaledSpatialSignalingScore_imputed$mean_all,breaks=100)
 dev.off()
 
 lig_rec = unique(ScaledSpatialSignalingScore_measured$LR_comb)
+max_LR_expr = data.frame(row.names = paste(lig_rec))
+max_LR_expr_pred = data.frame(row.names = paste(lig_rec))
+assay = 'SCTpred'
+for (dataset in c(8:19)){# change dataset from 1 to length(data_name[dataset])11,15
+  results_folder = paste0(data_dir,'/',data_name[dataset],'/')
+  bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+  spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
+  # cast the lig_expr into a separate celltypes interaction
+  LR_expr = spatial_all_scores[,c('LR_comb','LR_cell_comb','LR_expr')]
+  colnames(LR_expr)[3] = 'Value'
+  LR_expr = dcast(LR_expr,LR_comb~LR_cell_comb)
+  rownames(LR_expr) = LR_expr$LR_comb
+  LR_expr = LR_expr[lig_rec,]
+  LR_expr = LR_expr[,-1]
+  #max lig_expr across all interaction for each lig-rep
+  max_LR_expr_pred[[paste(data_name[dataset])]] = apply(LR_expr,1,max)#[lig_rec]
+}
+assay = 'SCT'
+for (dataset in c(8:19)){# change dataset from 1 to length(data_name[dataset])11,15
+  results_folder = paste0(data_dir,'/',data_name[dataset],'/')
+  bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+  spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
+  # cast the lig_expr into a separate celltypes interaction
+  LR_expr = spatial_all_scores[,c('LR_comb','LR_cell_comb','LR_expr')]
+  colnames(LR_expr)[3] = 'Value'
+  LR_expr = dcast(LR_expr,LR_comb~LR_cell_comb)
+  rownames(LR_expr) = LR_expr$LR_comb
+  LR_expr = LR_expr[lig_rec,]
+  LR_expr = LR_expr[,-1]
+  #max lig_expr across all interaction for each lig-rep
+  max_LR_expr[[paste(data_name[dataset])]] = apply(LR_expr,1,max)#[lig_rec]
+}
+max_LR_expr$LR = rownames(max_LR_expr)
+max_LR_expr_pred$LR = rownames(max_LR_expr_pred)
+max_LR_expr_1 = melt(max_LR_expr,id.vars =c("LR"))
+colnames(max_LR_expr_1)[3] = 'measured'
+max_LR_expr_pred_1 =  melt(max_LR_expr_pred,id.vars =c("LR"))
+colnames(max_LR_expr_pred_1)[3] = 'imputed'
+max_LR_expr_all = max_LR_expr_1
+max_LR_expr_all$imputed = max_LR_expr_pred_1$imputed
 
+ggplot(max_LR_expr_all,aes(x=measured,y=imputed))+geom_point(color='red',shape=1)+ggtitle('max_LR_expr_all')
+ggsave(paste0(data_dir,'/measured_imputed/imputed-measured.png'),height=10,width=10)
+cutoff = 0
+max_LR_expr_all_select = max_LR_expr_all[max_LR_expr_all$imputed>cutoff & !is.na(max_LR_expr_all$measured)&max_LR_expr_all$measured>cutoff,]
+
+#draw scatter plot
+all_scores = NULL
+for (dataset in c(8:19)){
+  
+  results_folder = paste0(data_dir,'/',data_name[dataset],'/')
+  if (!dir.exists(results_folder)){
+    dir.create(results_folder)}
+  
+  LR_comb_select = lig_rec#max_LR_expr_all_select$LR[max_LR_expr_all_select$variable %in% data_name[dataset] ]
+  if (length(LR_comb_select)!=0){
+    assay = 'SCTpred'
+    bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+    spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
+    spatial_all_scores_pred = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","ScaledSpatialSignalingScore")]
+    assay = 'SCT'
+    bo_test = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
+    spatial_all_scores<-bo_test@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
+    spatial_all_scores = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","ScaledSpatialSignalingScore")]
+    colnames(spatial_all_scores)[3] = c("ScaledSpatialSignalingScore_measured")
+    spatial_all_scores$ScaledSpatialSignalingScore_imputed = spatial_all_scores_pred$ScaledSpatialSignalingScore
+    spatial_all_scores$old_name = data_name[dataset]
+    spatial_all_scores$dataset = substr(rename[dataset-7],1,17)
+    all_scores = rbind(all_scores,spatial_all_scores)
+  }
+}
+saveRDS(all_scores,paste0(data_dir,"measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_common_LR.rds"))
+all_scores<-readRDS(paste0(data_dir,"measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_common_LR.rds"))
+
+png(paste0(data_dir,"measured_imputed/hist_ScaledSpatialSignalingScore_measured_common_LRCC.png"),height=1000,width=1000)
+hist(all_scores$ScaledSpatialSignalingScore_measured,breaks=100)
+dev.off()
+cutoff = 0
+all_scores_subset = all_scores[all_scores$ScaledSpatialSignalingScore_measured>cutoff & all_scores$ScaledSpatialSignalingScore_imputed>cutoff,]
+ggplot(data = all_scores_subset,aes(x=log2(ScaledSpatialSignalingScore_imputed),
+                                   y=log2(ScaledSpatialSignalingScore_measured)))+geom_point(aes(color=dataset))+
+  geom_abline(slope=1,intercept = 0)+theme_bw()+
+  #geom_smooth(method = "lm", se = FALSE)+
+    theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
+
+ggsave(paste0(data_dir,"measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_cutoff_",cutoff,".png"),width = 11,height=7,units = 'in')
+
+#print the correlation
+cor(all_scores_subset$ScaledSpatialSignalingScore_measured,all_scores_subset$ScaledSpatialSignalingScore_imputed)
+#-------------
 all_scores = NULL
 for (dataset in c(8:19)){
   

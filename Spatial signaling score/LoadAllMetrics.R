@@ -13,7 +13,8 @@ LoadAllMetrics<-function(case_name=NULL,
                          spatial_network_name = NULL,
                          data_dir = NULL,
                          save.id = NULL,
-                         assay=NULL){
+                         assay=NULL,
+                         LRname = ""){
   # function to load metric for all dataset and calculate the mean metric for case and control
   
   library(fdrtool)
@@ -32,23 +33,16 @@ LoadAllMetrics<-function(case_name=NULL,
   # read all specificities from 12 datasets
   for(dataset in c(ctrl_name,case_name)){
     data_folders = paste0(data_dir,dataset,'/')
-    bo_test<-readRDS(paste0(data_folders,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name,"_assay_",assay,".rds"))
+    print(dataset)
+    bo_test<-readRDS(paste0(data_folders,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name,"_assay_",assay,LRname,".rds"))
     spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['SpatialSignalingScore']][[cluster_column]]
     spatial_all_scores<-spatial_all_scores[spatial_all_scores$LR_cell_comb %in% combn_DT$LR_cell_comb,]
     spatial_all_scores$LR_CC <- paste0(spatial_all_scores$LR_comb,'---',spatial_all_scores$LR_cell_comb)
     
     #initialize all being NA
     metric_all_dataset[[dataset]]=NA
-    # choose the rows (lig-rep-- celltype pair) which have this metrics in this dataset
-    index = metric_all_dataset$LR_CC %in% spatial_all_scores$LR_CC
-    metric_all_dataset_in = metric_all_dataset[index,]
-    metric_all_dataset_not = metric_all_dataset[!index,]
-    #save the specificities of this dataset into data.frame
-    data.table::setorder(spatial_all_scores, LR_CC)
-    data.table::setorder(metric_all_dataset_in, LR_CC)
-    metric_all_dataset_in[[dataset]] = spatial_all_scores[[metric]]
-    #combine data with or wo the metric
-    metric_all_dataset = rbind(metric_all_dataset_in,metric_all_dataset_not)
+    metric_all_dataset[[dataset]][match( spatial_all_scores$LR_CC, metric_all_dataset$LR_CC)] = spatial_all_scores[[metric]]
+    
   }
   # mean of case-mean of ctrl=mean difference
   metric_all_dataset$mean_ctrl = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% ctrl_name],na.rm=TRUE)

@@ -47,9 +47,8 @@ CalculateSpatialSignalingScore<- function(object,
   # get the expression 
   expr_select = GetAssayData(object = object, assay = assay, slot = slot)
   if (normalization){
-    expr_select = expr_select/object@meta.data[[paste0("nCount_",assay)]]*scale.factor
+    expr_select = expr_select/colSums(expr_select)*scale.factor
   }
-  colnames(expr_select) = colnames(object)#Idents(object)
   # check if ligand or receptor existing in the expression
   selected_pairs = selected_pairs[selected_pairs$ligand %in% rownames(expr_select),]
   selected_pairs = selected_pairs[selected_pairs$receptor %in% rownames(expr_select),]
@@ -118,16 +117,16 @@ CalculateSpatialSignalingScore<- function(object,
           # remove noise with small edge weight
           LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
           # denominator: # of interacting reveiver cells
-          LARB_expr = rowSums(LARB_expr)/nr_interacted_cells[[cell_type_2]]
+          S3 = rowSums(LARB_expr)/nr_interacted_cells[[cell_type_2]]
         } else{ #save.id=2
           LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
           # denominator: # of all reveiver cells
-          LARB_expr = rowSums(LARB_expr)/nr_cells_selected[[cell_type_2]]
+          S3 = rowSums(LARB_expr)/nr_cells_selected[[cell_type_2]]
         }
         
       }
       #LARB_expr: ---------------------------------------------------
-      comScore$LARB_expr = LARB_expr
+      comScore$S3 = S3
       
       #for cell_type_1, get lig  percent---------------------------------------------------------
       comScore$lig_percent = rowSums(sender.expr > 0)/ncol(sender.expr)
@@ -142,26 +141,19 @@ CalculateSpatialSignalingScore<- function(object,
     }
   }
 
-  spatial_all_scores = NULL
-  #for each lig-rep pairs calculate the SpatialSignalingScore
-  for(row in 1:nrow(selected_pairs)) {
-  #subset the data for one lig-rep pair
-  comScore = finalDT[finalDT$LR_comb==selected_pairs$LR_comb[row],]
-  #sum all celltype->celltype combination LARB_expr
-  LR_expr_all = sum(comScore$LARB_expr)
-  comScore$LR_expr_all = LR_expr_all
-  #cal SpatialSignalingScore LARB_expr/LR_expr_all
-  
-  if (LR_expr_all==0){
-    comScore$ScaledSpatialSignalingScore = 0
-  }else comScore$ScaledSpatialSignalingScore = comScore$LARB_expr/LR_expr_all
-  
-  comScore$SpatialSignalingScore = comScore$LARB_expr
-  
-  spatial_all_scores =  rbind(spatial_all_scores,comScore)
-  }
-  spatial_all_scores$LR_cell_comb = paste0(spatial_all_scores$lig_cell_type,"--",spatial_all_scores$rec_cell_type)
-  object@graphs[[networks]][['SpatialSignalingScore']][[cluster_column]] = spatial_all_scores
+  LR_comb_finalDT = replicate(nrow(selected_pairs),finalDT$LR_comb)
+  LR_comb_selected_pairs = t(replicate(nrow(finalDT),selected_pairs$LR_comb))
+  S3_finalDT = replicate(nrow(selected_pairs),finalDT$S3) * (LR_comb_finalDT == LR_comb_selected_pairs)
+  S3_all = colSums(S3_finalDT)
+  S3_all_matrix = t(replicate(nrow(finalDT),S3_all))
+  S3_finalDT = S3_finalDT/S3_all_matrix
+  S3_finalDT[is.na(S3_finalDT)] = 0
+  finalDT$S3_all = rowSums(S3_all_matrix* (LR_comb_finalDT == LR_comb_selected_pairs))
+  finalDT$ScaledSpatialSignalingScore = rowSums(S3_finalDT)
+
+  finalDT$SpatialSignalingScore = finalDT$S3
+  finalDT$LR_cell_comb = paste0(finalDT$lig_cell_type,"--",finalDT$rec_cell_type)
+  object@graphs[[networks]][['SpatialSignalingScore']][[cluster_column]] = finalDT
   object@graphs[[networks]][["full_network"]][[cluster_column]] = annot_network_directional
   
   return(object)

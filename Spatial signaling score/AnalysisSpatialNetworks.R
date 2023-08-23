@@ -1,8 +1,6 @@
 AnalysisSpatialNetworks<- function(object,
                                cluster_column = NULL, 
                                selected_clusters = NULL,
-                               assay = 'SCT',
-                               slot = 'counts',
                                selected_pairs = NULL,
                                networks = 'spatial_network_2median') {
   #get the cell_metadata
@@ -23,12 +21,6 @@ AnalysisSpatialNetworks<- function(object,
   #unique of all clusters---------------------------------------------------------
   if (is.null(selected_clusters))  selected_clusters = unique(cell_metadata[[cluster_column]])
 
-  #homotypic celltype pairs
-  same_DT = data.table(V1 = selected_clusters, V2 = selected_clusters)
-  #heterotypic celltype pairs one derection
-  combn_DT = as.data.table(t(combn(selected_clusters, m = 2)))
-  combn_DT = rbind(same_DT, combn_DT)
-  
   #all celltype pairs-- two derection
   combn_two_direction = expand.grid(selected_clusters,selected_clusters)
   
