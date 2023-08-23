@@ -24,9 +24,9 @@ This software has been tested on the following versions of software packages:
    - Create mask from non-segmented regions of each DAPI image.
 2. **Filter_spots.py**
    - Filter out spots located in non-segmented regions.
-3. **EDT_spot_assignment_main.py**
+3. **Assign_spots_EDT.py**
    - Main script: assign RNA spots to segmented cells by EDT (Euclidean Distance transform).
-4. **EDT_computeCellArea.py**
+4. **Compute_cell_area_EDT.py**
    - Count the cell area using EDT.
 5. **spot_assignment_flowchart_EDT.png**
    - Schematic of spot assigment using EDT
