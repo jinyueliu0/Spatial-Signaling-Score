@@ -3,7 +3,7 @@
 #        some paremeters
 # output: plot
 
-Dotplot<-function(metric_score,
+VisualizeS3Dotplot<-function(metric_score,
                    size="p.value", # representation of the dot size, "p.value" or "p.adjust"
                    diff="mean_diff_normalized",
                    color="mean_diff", # representation of the dot color,"mean_diff", or "normalized_mean_diff"
