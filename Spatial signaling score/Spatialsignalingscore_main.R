@@ -16,19 +16,16 @@ source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
 source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/ScaleSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore.R")
-source("/home/ubuntu/SpatialSignalingScore/ttestDotplot.R")
+source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
 #-----------------------------initialze all paremeters and path, must run every time-------------------------------
-meta.mfish <- read.csv("/home/ubuntu/ligand-receptor-new/metadata_corielle_mfish_phenotypes_per-dataset.csv", header = T)
-#all dataset name in this library
+meta.mfish <- read.csv("/home/ubuntu/metadata_mfish.csv", header = T)
+#all dataset names in this library
 data_name = meta.mfish$data_name
 #subset dataset name by diagnosis
 ctrl_name = meta.mfish$data_name[meta.mfish$diagnosis=="ctrl"]
 case_name = meta.mfish$data_name[meta.mfish$diagnosis=="ASD"]
-=======
-source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
-source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
 #-----------------------------initialze all paremeters and path, must run every time-------------------------------
 #all dataset names in this panel
