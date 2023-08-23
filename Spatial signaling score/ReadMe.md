@@ -1,7 +1,7 @@
-# Spatial signaling score
-Script to calculate spatial signaling score and differential spatial signaling score
+# Spatial Signaling Score (S<sup>3</sup>)
+Script to calculate S<sup>3</sup> and differential S<sup>3</sup>
 
-**Spatial signaling score**: Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell type pairs using imputed gene expression values
+**Spatial Signaling Score (S<sup>3</sup>)**: Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell type pairs using imputed gene expression values
 
 ## Software requirements:
 ### python 
@@ -41,7 +41,7 @@ Run **Spatialsignalingscore_main.R** step by step.
     - Measure case-control difference for spatial signaling score
     - Assess significance in normalized mean difference for case and control using Two-tailed Welch’s T-test
     - For each cell type pair, p-values from all ligand-receptor interactions were used as input to fdrtool to re-estimate p-values
-4.  **ttestDotplot.R**
+4.  **Dotplot.R**
     - Visualize differential spatial signaling score using Dotplot
 5. **LoadAllMetrics.R**
     - Load the scaled spatial signaling score per celltype pair per ligand-receptor for all dataset
