@@ -16,7 +16,6 @@ source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
 source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/ScaleSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore.R")
-<<<<<<< HEAD
 source("/home/ubuntu/SpatialSignalingScore/ttestDotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
