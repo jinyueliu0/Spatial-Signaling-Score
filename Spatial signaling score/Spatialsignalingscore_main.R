@@ -13,17 +13,14 @@ library(ggplot2)
 #load our own function
 source("/home/ubuntu/SpatialSignalingScore/DistToDataframe.R")
 source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
-source("/home/ubuntu/SpatialSignalingScore/GenerateSpatialNetwork.R")
 source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore.R")
 source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
-#-----------------------------initialze all paremeters and path, must run every times-------------------------------
-lib='B4'
-step4_option = read.table(paste0('/home/ubuntu/preprocessed_results_filtered/',lib,'/QC_step4_option_',lib,'.txt'),header = TRUE)
-#all dataset name in this library
-data_name = as.character(step4_option[,1])
+#-----------------------------initialze all paremeters and path, must run every time-------------------------------
+#all dataset names in this panel
+data_name = read.table(paste0('/home/ubuntu/preprocessed_results_filtered/',lib,'/data_name.txt'),header = TRUE)
 
 #get selected ligand-receptor pairs
 selected_pairs = read.csv(file='/home/ubuntu/ligand-receptor_old/selected_ligand-receptor_pairs_latest2020_threshold-1_20210923.txt')
