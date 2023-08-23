@@ -1,7 +1,9 @@
 # Spatial Signaling Score (S<sup>3</sup>)
 Script to calculate S<sup>3</sup> and differential S<sup>3</sup>
 
-**Spatial Signaling Score (S<sup>3</sup>)**: Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell type pairs using imputed gene expression values
+**Spatial Signaling Score (S<sup>3</sup>)**: Metric to evaluate the spatial enrichment of ligand-receptor interactions across cell identity pairs using imputed gene expression values
+
+**Differential S<sup>3</sup>**: Metric to evaluate the difference in S<sup>3</sup> between case and control for each cell identity pair for each ligand-receptor pair
 
 ## Software requirements:
 ### python 
@@ -29,7 +31,7 @@ This software has been tested on the following versions of software packages:
 Run **create_spatial_network_for_touched_cells.py**
 
 ## 2. Differential spatial signaling score
-Run **Spatialsignalingscore_main.R** step by step.
+Run **Spatialsignalingscore_main.R** 
 
 ## Functions introduction
 1. **AnalysisSpatialNetworks.R** 

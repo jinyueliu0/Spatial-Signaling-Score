@@ -20,20 +20,15 @@ start = time.time()
 
 root_path = os.getcwd()
 lib = 'panel1'
-dir_path = os.path.dirname(root_path) + '/final_output_nov20/' + lib #+ '/ready'
-
+dir_path = os.path.dirname(root_path) + lib 
 dir_files = os.listdir(dir_path) 
-#print(dir_files)
-#quit( )
+
 for file_path in dir_files:
     print(file_path)
     start = time.time()
-    if file_path =='ready':
-        continue
     if os.path.isdir(dir_path+'/'+file_path):
 
         coord_path = dir_path + '/'+ file_path
-        frame_path = dir_path + '/'+ file_path +'/frame_tifffiles/'
         result_path = os.path.dirname(root_path) + '/spot_assignment_filtered/' + lib +'/'+file_path + '/'
 
         cell_loc = pd.read_csv(result_path+'centres_bud_alltiles.csv',delimiter=',')
