@@ -32,10 +32,13 @@ This software has been tested on the following versions of software packages:
      - **processTiles_test.py**
      - **functions_create_GC.py**
 5. **EDT_computeCellArea.py**
-   - Count the cell area
+   - Count the cell area using Euclidean Distance transform (EDT)
 6. **spot_assignment_flowchart.png**
-   - Schematic of Spot assigment
+   - Schematic of Spot assigment using binary search method
    - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart.png)
+7. **spot_assignment_flowchart_EDT.png**
+   - Schematic of Spot assigment using EDT
+   - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart_EDT.png)
 
 
 # Citations
