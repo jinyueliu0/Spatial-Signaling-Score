@@ -20,15 +20,12 @@ This software has been tested on the following versions of software packages:
 12. tiffile: 2020.6.3
 
 ## Demo
-1. **Generate_mask_non-segmented.py**
+1. **Assign_spots_EDT.py**
    - Create mask from non-segmented regions of each DAPI image.
-2. **Filter_spots.py**
    - Filter out spots located in non-segmented regions.
-3. **Assign_spots_EDT.py**
-   - Main script: assign RNA spots to segmented cells by EDT (Euclidean Distance transform).
-4. **Compute_cell_area_EDT.py**
+   - Assign RNA spots to segmented cells by EDT (Euclidean Distance transform).
    - Count the cell area using EDT.
-5. **spot_assignment_flowchart_EDT.png**
+2. **spot_assignment_flowchart_EDT.png**
    - Schematic of spot assigment using EDT
    - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart_EDT.png)
 
