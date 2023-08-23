@@ -31,7 +31,7 @@ This software has been tested on the following versions of software packages:
 Run **create_spatial_network_for_touched_cells.py**
 
 ## 2. Differential spatial signaling score
-Run **Spatialsignalingscore_main.R** step by step.
+Run **Spatialsignalingscore_main.R** 
 
 ## Functions introduction
 1. **AnalysisSpatialNetworks.R** 
