@@ -138,11 +138,11 @@ for (i in 1:nrow(selected_pairs)){
 }
 write.csv(selected_pairs_sfari,file=paste0(root_dir,'sfari_ligand-receptor_pairs_20230714.txt'))
 
-#-----------------------------load each MerFISH dataset----------------
+#-----------------------------QC on comparison between imputed and measured MerFISH dataset----------------
 mean.exprs = data.frame()
 mean.exprs.org = data.frame() 
 scale.factor = 1000
-for (x in c(1:length(data_name))){# change dataset from 1 to length(data_name[dataset])11,15
+for (x in c(1:length(data_name))){
   print(meta.mfish$data_name[[x]])
   #------------------------load merfish data------
   Mer <- readRDS(paste0("/home/ubuntu/label transfer/dataset/",meta.mfish$data_name[[x]],"_imputed_18k_genes_-SCT-anchor-SCT.rds"))
@@ -211,11 +211,10 @@ ggsave(paste0(results_folder, "/Org-Normalized-mean-exprs-measured-vs-imputed-al
 ggplot(data=mean.exprs.org,aes(x=(mean.measured),y=(mean.imputed),color=diagnosis))+geom_point()
 ggsave(paste0(results_folder, "/Org-Normalized-mean-exprs-measured-vs-imputed-all-case-vs-ctrl.png"),height=10,width=15)
 
-#cor(mean.exprs$mean.measured,mean.exprs$mean.imputed)
 
 #-----------------------------generate spatial network, calculate proportion of interacting receiver cells---------------
 for (x in c(1:length(data_name))){
-  results_folder = paste0(root_dir,'B4/',data_name[x],'/')
+  results_folder = paste0(root_dir,'panel1/',data_name[x],'/')
   if (!dir.exists(results_folder)){
     dir.create(results_folder)
   }
@@ -351,7 +350,7 @@ for (x in c(1:length(data_name))){
   ggsave(paste0(results_folder,'2_spatial_network/Networks_',spatial_network_name,'_',cluster_column,'.png'),width = width,height=height,units = 'cm')
 
   #-----------------------------calculate proportion of interacting receiver cell #-----------
-  # we did for 4 kinds of clusters
+  # we did for 3 kinds of clusters
   # select the celltypes we are interested
   # proportion save under: Mer@graphs[[spatial_network_name]][['proportion']][[cluster_column]]
   
@@ -376,7 +375,7 @@ for (x in c(1:length(data_name))){
 
 #-----------------------------filter proportion of interacting receiver cell-----------
 ##--- load proportion for all datasets ----
-cluster_column = 'imputed.celltype' # celltype.rpca
+cluster_column = 'imputed.celltype' 
 proportion_all = NULL
 for(dataset in c(ctrl_name,case_name)){
   data_folders = paste0(data_dir,dataset,'/')
