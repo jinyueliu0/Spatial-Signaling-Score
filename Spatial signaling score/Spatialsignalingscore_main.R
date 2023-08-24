@@ -22,45 +22,7 @@ source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore
 source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
-#-----------------------------initialze all paremeters and path, must run every time-------------------------------
-meta.mfish <- read.csv("/home/ubuntu/metadata_mfish.csv", header = T)
-#all dataset names in this library
-data_name = meta.mfish$data_name
-#subset dataset name by diagnosis
-ctrl_name = meta.mfish$data_name[meta.mfish$diagnosis=="ctrl"]
-case_name = meta.mfish$data_name[meta.mfish$diagnosis=="ASD"]
-
-#-----------------------------initialze all paremeters and path, must run every time-------------------------------
-#choose assay 'SCT': measured expression,'SCTpred': imputed expression, all use 'counts' slot
-assay = 'SCTpred'
-
-#choose method of Spatial Signaling Score 1:demoninator being # of interacted receiver cells,
-#                                         2:demoninator being # of all receiver cells,
-save.id = 2 # default is 2
-
-# directory of results for all dataset
-root_dir = '/home/ubuntu/differentialS3/'
-data_dir = '/home/ubuntu/differentialS3/panel1/'
-results_folder = '/home/ubuntu/differentialS3/results/'
-
-# directory of results for wilcoxon test
-data_dir_ttest = '/home/ubuntu/differentialS3/wilcoxtest/'
-
-##--- choose the clusters to be processed ---
-# culstering labels from imputed expression: 'imputed.celltype'
-# de novo clustering labels: 'celltype'
-cluster_column = "imputed.celltype"
-
-##--- choose the spatial network, 'SN_2median':physical distance < 2*median are connected ----
-##                                'SN_touched':two cells are touched, juxtacrine signalling 
-spatial_network_name = 'SN_touched'
-
-##--- thresold of proportion of interacting receiver cells ---
-prop_thrd = 0.2
-
-##--- load the SFARI genes list ---
-sfari.gene = read.csv("/home/ubuntu/SFARI-Gene_genes_01-23-2023release_03-02-2023export.csv")
-
+#=======================do for first time=============================
 #----------------select LR exist in scRNAseq panel---------------
 scrnaP <- readRDS("/home/ubuntu/scrnaP.rds")
 scrnaN <- readRDS("/home/ubuntu/scrnaN.rds")
@@ -112,14 +74,51 @@ selected_pairs = selected_pairs2
 selected_pairs$LR_comb = paste0(as.character(selected_pairs$ligand),'--',as.character(selected_pairs$receptor))
 write.csv(selected_pairs,file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
 
-#=============================================================
+#-----------------------------initialze all paremeters and path, must run every time-------------------------------
+meta.mfish <- read.csv("/home/ubuntu/metadata_mfish.csv", header = T)
+#all dataset names in this library
+data_name = meta.mfish$data_name
+#subset dataset name by diagnosis
+ctrl_name = meta.mfish$data_name[meta.mfish$diagnosis=="ctrl"]
+case_name = meta.mfish$data_name[meta.mfish$diagnosis=="ASD"]
+
+#choose assay 'SCT': measured expression,'SCTpred': imputed expression, all use 'counts' slot
+assay = 'SCTpred'
+
+#choose method of Spatial Signaling Score 1:demoninator being # of interacted receiver cells,
+#                                         2:demoninator being # of all receiver cells,
+save.id = 2 # default is 2
+
+# directory of results for all dataset
+root_dir = '/home/ubuntu/differentialS3/'
+data_dir = '/home/ubuntu/differentialS3/panel1/'
+results_folder = '/home/ubuntu/differentialS3/results/'
+
+# directory of results for wilcoxon test
+data_dir_ttest = '/home/ubuntu/differentialS3/wilcoxtest/'
+
+##--- choose the clusters to be processed ---
+# culstering labels from imputed expression: 'imputed.celltype'
+# de novo clustering labels: 'celltype'
+cluster_column = "imputed.celltype"
+
+##--- choose the spatial network, 'SN_2median':physical distance < 2*median are connected ----
+##                                'SN_touched':two cells are touched, juxtacrine signalling 
+spatial_network_name = 'SN_touched'
+
+##--- thresold of proportion of interacting receiver cells ---
+prop_thrd = 0.2
+
+##--- load the SFARI genes list ---
+sfari.gene = read.csv("/home/ubuntu/SFARI-Gene_genes_01-23-2023release_03-02-2023export.csv")
+
 #format of selected ligand-receptor pairs
 #   "ligand"  "receptor"  "ligand.location" "LR_comb" 
 # 1 ...
 # 2 ...
 # ...
 
-#load selected ligand-receptor pairs
+#load selected ligand-receptor pairs 
 LRname = "_exp-5_intersect" 
 selected_pairs = read.csv(file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
 selected_pairs = selected_pairs[,-1]
@@ -137,7 +136,7 @@ for (i in 1:nrow(selected_pairs)){
         selected_pairs_sfari=rbind(selected_pairs_sfari,selected_pairs[i,])
   }
 }
-write.csv(selected_pairs_sfari,file=paste0('/home/ubuntu/ligand-receptor-new/sfari_ligand-receptor_pairs_20230714.txt'))
+write.csv(selected_pairs_sfari,file=paste0(root_dir,'sfari_ligand-receptor_pairs_20230714.txt'))
 
 #-----------------------------load each MerFISH dataset----------------
 mean.exprs = data.frame()
