@@ -10,6 +10,9 @@ library(reshape2)#1.4.4
 library(pheatmap)#1.0.12
 library(Seurat)#4.0.2
 library(ggplot2)
+library(readxl)
+library(quantmod)
+
 #load our own function
 source("/home/ubuntu/SpatialSignalingScore/DistToDataframe.R")
 source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
@@ -28,10 +31,6 @@ ctrl_name = meta.mfish$data_name[meta.mfish$diagnosis=="ctrl"]
 case_name = meta.mfish$data_name[meta.mfish$diagnosis=="ASD"]
 
 #-----------------------------initialze all paremeters and path, must run every time-------------------------------
-#all dataset names in this panel
-data_name = read.table(paste0('/home/ubuntu/preprocessed_results_filtered/',lib,'/data_name.txt'),header = TRUE)
->>>>>>> 187c4778fc0c5b08129c3fe255b502dbbe124820
-
 #choose assay 'SCT': measured expression,'SCTpred': imputed expression, all use 'counts' slot
 assay = 'SCTpred'
 
@@ -40,18 +39,16 @@ assay = 'SCTpred'
 save.id = 2 # default is 2
 
 # directory of results for all dataset
-root_dir = '/home/ubuntu/ligand-receptor-new/'
-data_dir = '/home/ubuntu/ligand-receptor-new/B4/'
-results_folder = '/home/ubuntu/ligand-receptor-new/results/'
-#rename = read.csv(paste0(root_dir,"rename_dataset.csv"))
-#rename = rename$new_name[1:12]
+root_dir = '/home/ubuntu/differentialS3/'
+data_dir = '/home/ubuntu/differentialS3/panel1/'
+results_folder = '/home/ubuntu/differentialS3/results/'
 
 # directory of results for wilcoxon test
-data_dir_ttest = '/home/ubuntu/ligand-receptor-new/wilcoxtest/'
+data_dir_ttest = '/home/ubuntu/differentialS3/wilcoxtest/'
 
 ##--- choose the clusters to be processed ---
-# predicted labels from label transfer: 'celltype.rpca1': fine clusters
-# de novo clustering labels: 'celltype': fine clusters
+# culstering labels from imputed expression: 'imputed.celltype'
+# de novo clustering labels: 'celltype'
 cluster_column = "imputed.celltype"
 
 ##--- choose the spatial network, 'SN_2median':physical distance < 2*median are connected ----
@@ -62,31 +59,22 @@ spatial_network_name = 'SN_touched'
 prop_thrd = 0.2
 
 ##--- load the SFARI genes list ---
-sfari.gene = read.csv("/home/ubuntu/genes to impute/SFARI-Gene_genes_01-23-2023release_03-02-2023export.csv")
-
-#------------------------select ligend.receptor pairs----------
-scrnaP2 <- readRDS("/home/ubuntu/label transfer/P/scrnaP2.rds")
-Idents(scrnaP2) <- "celltype"
-scrnaP2 <- subset(scrnaP2, idents = c("lncRNA-enriched Prog1", "lncRNA-enriched Prog2", "cortical hem"), invert = TRUE)
-scrnaP2 <- RenameIdents(scrnaP2, "RG-S-G2M" = "RG-G2M", "RG-G1S"="cycling RG", "RG-S"="cycling RG", "vRG1"="vRG", "vRG2"="vRG", "IP-S"="IP", "IP-G2M"="IP")
-scrnaP2 <- AddMetaData(object = scrnaP2, metadata = Idents(scrnaP2), col.name = 'celltype')
-DimPlot(scrnaP2, reduction = "umap", label = TRUE, repel = TRUE)
-ggsave(last_plot(), file=paste0( "/home/ubuntu/label transfer/Umap_scrnaP2.png"), width = 15, height = 12, units = "cm", type = "cairo")
-
-scrnaN2 <- readRDS("/home/ubuntu/label transfer/N/scrnaN2-harmonized.rds")
-scrnaN2 <- RenameIdents(scrnaN2, "deep-layer ExN1-2"="deep-layer ExN", "deep-layer ExN3"="subplate ExN", "subcortical InN1" = "Cajal-Retzius", "subcortical InN2"="subcortical InN")
-scrnaN2 <- AddMetaData(object = scrnaN2, metadata = Idents(scrnaN2), col.name = 'celltype')
-
-DimPlot(scrnaN2, reduction = "umap", label = TRUE, repel = TRUE)
-ggsave(last_plot(), file=paste0( "/home/ubuntu/label transfer/Umap_scrnaN2.png"), width = 15, height = 12, units = "cm", type = "cairo")
-
-scrna<-merge(scrnaN2,y = scrnaP2)
+sfari.gene = read.csv("/home/ubuntu/SFARI-Gene_genes_01-23-2023release_03-02-2023export.csv")
 
 #----------------select LR exist in scRNAseq panel---------------
-library(readxl)
-ligend.receptor = read_excel('/home/ubuntu/ligand-receptor-new/41467_2020_18873_MOESM4_ESM.xlsx',sheet='literature_support')
-selected_pairs = data.frame(ligend = character(length=0L),receptor=character(length=0L))
+scrnaP <- readRDS("/home/ubuntu/scrnaP.rds")
+scrnaN <- readRDS("/home/ubuntu/scrnaN.rds")
+rm(scrnaN2)
+rm(scrnaP2)
+gc()
+scrna<-merge(scrnaN,y = scrnaP)
 
+# load ligan-receptor pairs from literature 
+# Address: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18873-z/MediaObjects/41467_2020_18873_MOESM4_ESM.xlsx
+ligend.receptor = read_excel('/home/ubuntu/41467_2020_18873_MOESM4_ESM.xlsx',sheet='literature_support')
+
+# select the ligand-receptor pairs exsite in scRNAseq panel
+selected_pairs = data.frame(ligend = character(length=0L),receptor=character(length=0L))
 for (i in 1:nrow(ligend.receptor)){
   if (ligend.receptor[i,"Ligand gene symbol"] %in% rownames(scrna@assays[["SCT"]])){
     if (ligend.receptor[i,"Receptor gene symbol"] %in% rownames(scrna@assays[["SCT"]])){
@@ -96,15 +84,11 @@ for (i in 1:nrow(ligend.receptor)){
       colnames(temp) = c('ligand','receptor','ligand.location')
       selected_pairs=rbind(selected_pairs,temp)
     }}}
-
 write.csv(selected_pairs,file='/home/ubuntu/ligand-receptor-new/selected_ligand-receptor_pairs_latest2020_20230714.txt')
 
-# selected_pairs = selected_pairs[selected_pairs$receptor %in% rownames(scrna@assays$SCT),]
-# selected_pairs = selected_pairs[selected_pairs$ligand %in% rownames(scrna@assays$SCT),]
+#----------------filtering low expressed Ligand and receptor in scRNAseq---------------
 lig.rec = unique(c(as.character(selected_pairs$ligand),as.character(selected_pairs$receptor)))
-rm(scrnaN2)
-rm(scrnaP2)
-gc()
+# get highest mean expression per cell identity across all cell identities 
 best.avg = data.frame(row.names=lig.rec)
 avg.scRNAseq <- AverageExpression(scrna, features=lig.rec, assays="SCT",slot='counts',group.by = "celltype",verbose =F)
 best.avg$scRNAseq <- apply(avg.scRNAseq$SCT,1,max)
@@ -112,7 +96,7 @@ png(paste0(root_dir,assay,"_hist log best avg expression scrnaseq sct_bin60.png"
 p<-hist(log(best.avg$scRNAseq),breaks=60)
 dev.off()
 
-library(quantmod)
+
 p$breaks[findValleys(p$density, thresh=0)] #-2.4
 #peak<-p$breaks [which(p$density==max(p$density))]
 lig.rec.good = lig.rec[(best.avg$scRNAseq)>exp(-2.4)]#valley of bimodel distribution
