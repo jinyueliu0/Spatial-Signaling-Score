@@ -95,13 +95,10 @@ best.avg$scRNAseq <- apply(avg.scRNAseq$SCT,1,max)
 png(paste0(root_dir,assay,"_hist log best avg expression scrnaseq sct_bin60.png"),height=1000,width=1000)
 p<-hist(log(best.avg$scRNAseq),breaks=60)
 dev.off()
-
-
 p$breaks[findValleys(p$density, thresh=0)] #-2.4
-#peak<-p$breaks [which(p$density==max(p$density))]
-lig.rec.good = lig.rec[(best.avg$scRNAseq)>exp(-2.4)]#valley of bimodel distribution
-selected_pairs2= data.frame(ligend = character(length=0L),receptor=character(length=0L))
 
+lig.rec.good = lig.rec[(best.avg$scRNAseq)>exp(-2.4)]#threshold at the valley of bimodel distribution
+selected_pairs2= data.frame(ligend = character(length=0L),receptor=character(length=0L))
 for (i in 1:nrow(selected_pairs)){
   if (selected_pairs[i,"ligand"] %in% lig.rec.good){
     if (selected_pairs[i,"receptor"] %in% lig.rec.good){
@@ -110,12 +107,11 @@ for (i in 1:nrow(selected_pairs)){
       colnames(temp) = c('ligand','receptor')
       selected_pairs2=rbind(selected_pairs2,temp)
     }}}
-
 lig.rec.left = unique(c(as.character(selected_pairs2$ligand),as.character(selected_pairs2$receptor)))
 selected_pairs = selected_pairs2
 selected_pairs$LR_comb = paste0(as.character(selected_pairs$ligand),'--',as.character(selected_pairs$receptor))
-
 write.csv(selected_pairs,file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
+
 #=============================================================
 #format of selected ligand-receptor pairs
 #   "ligand"  "receptor"  "ligand.location" "LR_comb" 
@@ -123,9 +119,8 @@ write.csv(selected_pairs,file=paste0(root_dir,'selected_ligand-receptor_pairs_th
 # 2 ...
 # ...
 
-
-#get selected ligand-receptor pairs
-LRname = "_exp-5_intersect" #"_0.07_median"
+#load selected ligand-receptor pairs
+LRname = "_exp-5_intersect" 
 selected_pairs = read.csv(file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
 selected_pairs = selected_pairs[,-1]
 selected_pairs$LR_comb = paste0(selected_pairs$ligand,'--',selected_pairs$receptor)
