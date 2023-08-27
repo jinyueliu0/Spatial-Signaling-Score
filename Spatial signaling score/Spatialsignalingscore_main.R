@@ -138,7 +138,7 @@ for (i in 1:nrow(selected_pairs)){
 }
 write.csv(selected_pairs_sfari,file=paste0(root_dir,'sfari_ligand-receptor_pairs_20230714.txt'))
 
-#-----------------------------QC on comparison between imputed and measured MerFISH dataset----------------
+#-----------------------------QC:mean expression comparison between imputed and measured MerFISH dataset----------------
 mean.exprs = data.frame()
 mean.exprs.org = data.frame() 
 scale.factor = 1000
@@ -240,7 +240,7 @@ for (x in c(1:length(data_name))){
   # generate spatial network 
   if (spatial_network_name == 'SN_touched'){
     # cell-cell contact network/graph generated on python, directly load here
-    annot_network = read.csv(paste0('/home/ubuntu/allB4/',meta.mfish$data_name[[x]],'/touched_cell_networks.csv'))
+    annot_network = read.csv(paste0('/home/ubuntu/',meta.mfish$data_name[[x]],'/touched_cell_networks.csv'))
     # delete the edge of cells filtered in preprocessing
     annot_network = annot_network[annot_network$from %in% Idents(Mer) &annot_network$to %in% Idents(Mer),]
     annot_network$from = factor(annot_network$from)
@@ -389,7 +389,7 @@ for(dataset in c(ctrl_name,case_name)){
 
 write.csv(proportion_all,paste0(root_dir,'proportion/proportion_all_',cluster_column,'_',spatial_network_name,'.csv'))
 # if saved proportion for all datasets, can directly load
-#proportion_all = read.csv (paste0(data_dir,'proportion/proportion_all_',cluster_column,'_',spatial_network_name,'.csv'))
+# proportion_all = read.csv (paste0(data_dir,'proportion/proportion_all_',cluster_column,'_',spatial_network_name,'.csv'))
 png(paste0(root_dir,'proportion/hist_proportion_all_',cluster_column,'_',spatial_network_name,'.png'))
 hist(proportion_all$proportion,breaks=100)
 dev.off()
@@ -411,7 +411,7 @@ proportion_mean = proportion_mean[!is.na(proportion_mean$standard_error_ctrl) &!
 proportion_mean$LR_cell_comb = rownames(proportion_mean)
 write.csv(proportion_mean,paste0(root_dir,'proportion/proportion_mean_',cluster_column,'_',spatial_network_name,'.csv'))
 # if saved proportion for all datasets, can directly load
-#proportion_mean = read.csv (paste0(data_dir,'proportion/proportion_mean_',cluster_column,'_',spatial_network_name,'.csv'))
+# proportion_mean = read.csv (paste0(data_dir,'proportion/proportion_mean_',cluster_column,'_',spatial_network_name,'.csv'))
 
 
 ##--- give the celltypes we are interested ----
@@ -528,24 +528,19 @@ ggsave(paste0(root_dir,'proportion/',cluster_column,'_proportion_',prop_thrd,'_c
 
 #-----------------------------evaluate LARB cutoff------------------------
 assay='SCTpred'
-#scale.factor=10000
 data_folders = paste0(data_dir,data_name[4],'/')
 
 ##--- load the merfish dataset with the spatial networks ---
 Mer<-readRDS(paste0(data_folders,"Seurat_object_",spatial_network_name,".rds"))
 Mer<-subset(Mer,feature = unique(c(selected_pairs$ligand,selected_pairs$receptor)))
 expr_select = GetAssayData(object = Mer, assay = assay, slot = 'data')
-
-print(median(colSums(expr_select)))#7501.063
 cell_metadata = Mer@meta.data
 
 ##--- the annotation of spatial network ---
 annot_network_directional = Mer@graphs[[spatial_network_name]][["networkDT"]]
 
 # get the expression
-# expr_select = expr_select/colSums(expr_select)*scale.factor
-
-colnames(expr_select) = colnames(Mer) #Idents(object)
+colnames(expr_select) = colnames(Mer) 
 rm(Mer)
 gc()
 
@@ -572,14 +567,6 @@ png(paste0(data_dir_ttest,assay,"_hist of LARBexpr_0-10.png"),height=1000,width=
 hist(log(LARB_expr),breaks=100000,xlim=c(0,10))
 dev.off()
 
-hist = hist(log(LARB_expr),breaks=100)
-hist$mids[ which(hist$density == max(hist$density))]
-pct <- hist$density / sum(hist$density) * 100
-d1<-which(cumsum(pct) > 90 & pct < 5)[1]
-d2<-sort(which((pct[1:length(pct) - 1] - pct[2:length(pct)]) > 0.1), decreasing = T)[1] + 1
-pc.dims <- min(d1, d2)
-
-median(LARB_expr)#0.07
 #peak: 0.08
 LARB_cutoff = exp(-5) # 2x peak
 rm(LARB_expr)
@@ -600,7 +587,6 @@ for (x in c(1:length(data_name))){
   
   # load the merfish dataset with the spatial networks
   Mer<-readRDS(paste0(data_folders,"Seurat_object_",spatial_network_name,".rds"))
-  #Mer<-subset(Mer,feature = unique(c(selected_pairs$ligand,selected_pairs$receptor)))
   
   #part 3: cell neighborhood: ligand-receptor cell-cell communication------------------------------------
   # LR expression
@@ -622,34 +608,6 @@ for (x in c(1:length(data_name))){
                                       selected_pairs = selected_pairs,
                                       networks = spatial_network_name,
                                       save.id = save.id)
-  # selected_cluster_pairs = read.csv(paste0(root_dir,'proportion/selected_cluster_pairs_proportion_',prop_thrd,'_celltype_',spatial_network_name,'.csv'))
-  # selected_cluster_pairs = sort(selected_cluster_pairs$x)
-  # Mer<-CalculateSpatialSignalingScore(object=Mer,
-  #                                         cluster_column = "celltype",
-  #                                         selected_cluster_pairs = selected_cluster_pairs,
-  #                                         normalization = TRUE,
-  #                                         scale.factor = scale.factor,
-  #                                         LARB_cutoff = LARB_cutoff,
-  #                                         assay = assay,
-  #                                         slot = 'counts',
-  #                                         selected_pairs = selected_pairs,
-  #                                         networks = spatial_network_name,
-  #                                         save.id = save.id)
-  # 
-  # selected_cluster_pairs = read.csv(paste0(root_dir,'proportion/selected_cluster_pairs_proportion_',prop_thrd,'_celltype.rpca_',spatial_network_name,'.csv'))
-  # selected_cluster_pairs = sort(selected_cluster_pairs$x)
-  # Mer<-CalculateSpatialSignalingScore(object=Mer,
-  #                                     cluster_column = "celltype.rpca",
-  #                                     selected_cluster_pairs = selected_cluster_pairs,
-  #                                     normalization = TRUE,
-  #                                     scale.factor = scale.factor,
-  #                                     LARB_cutoff = LARB_cutoff,
-  #                                     assay = assay,
-  #                                     slot = 'counts',
-  #                                     selected_pairs = selected_pairs,
-  #                                     networks = spatial_network_name,
-  #                                     save.id = save.id)
-  # #save the Seurat object into .rds
   saveRDS(Mer,paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))#"_LARB_",LARB_cutoff,"_scale.factor_",scale.factor,
 }
 
@@ -691,6 +649,7 @@ LR_expr_all_dataset = LoadAllMetrics(case_name=case_name, ctrl_name=ctrl_name, s
 
 saveRDS(LR_expr_all_dataset,paste0(root_dir,'ttest/',save.id,'_all_LARB_expr_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
 
+#-------------qc plot
 png(paste0(data_dir_ttest,save.id,'_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.png'),height=600,width=700)
 hist(SpatialSignalingScore_all_dataset$mean_all,breaks=300)
 dev.off()
@@ -753,12 +712,9 @@ phenotypeCD = meta.mfish$data_name[ meta.mfish$diagnosis=="ASD" &
 #--- use only layered controls ----
 grps = list("case_name" = case_name, 
             "aphenotypic_case" = aphenotypic_case, 
-            # "phenotypeA" = phenotypeA, 
-            # "phenotypeAB" = phenotypeAB, 
             "phenotypeAB2" = phenotypeAB2, 
-            # "phenotypeC" = phenotypeC, 
             "phenotypeCD" = phenotypeCD)
-            # "mislayered_ctrl" = mislayered_ctrl)
+
 for (group in names(grps)){
   score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=get(group), 
                                                             ctrl_name=layering_ctrl, selected_pairs= selected_pairs,
