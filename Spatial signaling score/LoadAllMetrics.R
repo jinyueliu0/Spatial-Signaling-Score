@@ -59,7 +59,6 @@ LoadAllMetrics<-function(case_name=NULL,
   metric_all_dataset = metric_all_dataset[!is.na(metric_all_dataset$std_case),]
   metric_all_dataset = metric_all_dataset[!is.na(metric_all_dataset$std_all),]
   
- 
   return (metric_all_dataset)
   
 }
