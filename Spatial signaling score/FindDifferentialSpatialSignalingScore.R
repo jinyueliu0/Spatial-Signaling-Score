@@ -53,36 +53,11 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
   score_all_dataset = score_all_dataset[!is.na(score_all_dataset$std_ctrl),]
   score_all_dataset = score_all_dataset[!is.na(score_all_dataset$std_case),]
   
-  # png(paste0(data_dir_ttest,assay,"_hist of mean_ctrl.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_ctrl,breaks=10000,xlim=c(0,100))
-  # dev.off()
-  # png(paste0(data_dir_ttest,assay,"_hist of mean_case.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_case,breaks=10000,xlim=c(0,100))
-  # dev.off()
-  # png(paste0(data_dir_ttest,assay,"_hist of mean_ctrl_0-10.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_ctrl,breaks=100000,xlim=c(0,10))
-  # dev.off()
-  # png(paste0(data_dir_ttest,assay,"_hist of mean_case_0-10.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_case,breaks=100000,xlim=c(0,10))
-  # dev.off()
-  # png(paste0(data_dir_ttest,assay,"_hist of mean_diff.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_diff,breaks=10000,xlim=c(-5,5))
-  # dev.off()
-  # 
-  # lr=t(as.data.frame(strsplit(score_all_dataset$LR_comb,'--')))
-  # 
-  # score_all_dataset = score_all_dataset[! lr[,1] %in%gene.list,]
-  # score_all_dataset = score_all_dataset[! lr[,2] %in%gene.list,]
-  # png(paste0(data_dir_ttest,assay,"_hist of mean_diff_rest gene.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_diff,breaks=5000,xlim=c(-5,5))
-  # dev.off()
   score_all_dataset$W = score_all_dataset$p.value = 
      score_all_dataset$p.adjust = score_all_dataset$p.adjust.BH = NA
   
   score_all_dataset$mean_diff_normalized = NA
-  #saveRDS(score_all_dataset,paste0(root_dir,'ttest/',save.id,'_AllSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  #score_all_dataset<-readRDS(paste0(root_dir,'ttest/',save.id,'_AllSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  #remove the row only have one or zero expressed
+
   
   library(foreach)
   library(doParallel)
@@ -104,12 +79,6 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
     tempMatrix
   }
   stopCluster(cl)
-  # 
-  # png(paste0(data_dir_ttest,assay,"_hist of NMD.png"),height=1000,width=1000)
-  # hist(score_all_dataset$mean_diff_normalized,breaks=10000,xlim=c(-0.01,0.01))
-  # dev.off()
-  
-  #score_all_dataset = score_all_dataset[abs(score_all_dataset$mean_diff_normalized)>0.001,]
   
   print("calculate pvalue...")
   cores=detectCores()
@@ -129,8 +98,7 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
     }
     tempMatrix 
   }
-  #print( Sys.time() - start )
-  #stop cluster
+
   stopCluster(cl)
   if (nrow(score_all_dataset)>(1000*iter+1)){
   tempMatrix = score_all_dataset[(1000*iter+1):nrow(score_all_dataset),]
@@ -156,9 +124,6 @@ for (i in 1:length(celltype_pairs)){
     
     temp = rbind(temp,tempMatrix )
   }
-  #stop cluster
-  #saveRDS(score_all_dataset,paste0(root_dir,'ttest/',save.id,'_DifferentialSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  #score_all_dataset<-readRDS(paste0(root_dir,'ttest/',save.id,'_DifferentialSpatialSignalingScore_8_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
   score_all_dataset=temp
   return (score_all_dataset)
   
