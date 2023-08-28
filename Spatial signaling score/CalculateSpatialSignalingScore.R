@@ -141,6 +141,7 @@ CalculateSpatialSignalingScore<- function(object,
     }
   }
 
+  # scale S3
   LR_comb_finalDT = replicate(nrow(selected_pairs),finalDT$LR_comb)
   LR_comb_selected_pairs = t(replicate(nrow(finalDT),selected_pairs$LR_comb))
   S3_finalDT = replicate(nrow(selected_pairs),finalDT$S3) * (LR_comb_finalDT == LR_comb_selected_pairs)
