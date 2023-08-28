@@ -1128,17 +1128,6 @@ ggplot(sigclass, aes(x = `signaling class`, fill = `signaling class`)) +
   guides(fill="none")
 ggsave(last_plot(), file=paste0( "/home/ubuntu/ligand-receptor-new/wilcoxtest/A-B-common_perturbed-signaling-classes.png"), width = 12, height = 7, units = "cm", type = "cairo")
 
-## plot percentages of each signaling class in each of RG or ExN 
-# lig.rep_order$class = factor(lig.rep_order$class, levels = c("RG", "ExN"))
-# ggplot(data = lig.rep_order, mapping = aes(x = class, fill = `signaling class`)) + 
-#   geom_bar(position = "fill") + 
-#   theme_classic()+ 
-#   scale_color_manual()+
-#   scale_y_continuous(labels = scales::percent)+
-#   scale_fill_manual("legend", values = color_map)
-# ggsave(last_plot(), file=paste0( "/home/ubuntu/ligand-receptor-new/wilcoxtest/barplot_A-B_commonLRCC.png"), width = 8, height = 12, units = "cm", type = "cairo")
-
-
 #-- phenotype-specific ---  
 # only the top 100 LRCC of each phenotype-specific set are annotated with signaling class. 
 for (cond in c('phenotypeA-specific_full', 'phenotypeB-specific_full', 'aphenotypic-specific_full')){
@@ -1217,150 +1206,6 @@ test<-wilcox.test(as.numeric(metric_score[12,colnames(metric_score)%in% ctrl_nam
                   as.numeric(metric_score[12,colnames(metric_score)%in% case_name]))
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-###-------------------- @ LL: need to tidy up code below ----------------------------------------------
-##--- order LRs ----------------------
-library(readxl)
-for (option in c(0,13,23,25)){
-  print(paste0("option ",option))
-  metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_DifferentialSpatialSignalingScore_',option,'_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  lig.rep_order = read_excel(paste0(data_dir_wilcoxtest,"2_lig-rep_id_top_padj0.05_absMD0.025_summary2.xlsx"), as.character(option))
-  lig.rep_order$ligand.receptor...1 = NULL
-  colnames(lig.rep_order)[3] = "ligand.receptor"
-  
-  # lig.rep_order_org =  read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-  #                                      "_padj",thr.padjust,"_absMD",thr.diff,"_",option,"_",LRname,".csv"))
-  # lig.rep_order = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-  #                                 "_padj",thr.padjust,"_absNMD0.015_",option,"_arranged.csv"))
-  # lig.rep_order = rbind(lig.rep_order[lig.rep_order$ligand.receptor%in%lig.rep_order_org$ligand.receptor,],
-  #                       lig.rep_order_org[!lig.rep_order_org$ligand.receptor%in%lig.rep_order$ligand.receptor,])
-  #index = sort(lig.rep_order$receptor,index.return=TRUE)
-  #lig.rep_order = lig.rep_order[index$ix,]
-  lig.rep_order = VisualizeS3Dotplot(metric_score=metric_score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
-                               filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
-                               orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
-                               cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_wilcoxtest,
-                               cluster_column=cluster_column,spatial_network_name=spatial_network_name,assay = assay,
-                               selected_pairs=selected_pairs,#_nosfari,sfari = sfari,
-                               highlight = highlight,selected_clusters_pairs = selected_clusters_pairs,
-                               clustering='none',cluster_order_row = selected_clusters_pairs$sender.receiver,cluster_order_col = lig.rep_order$ligand.receptor,
-                               p.circle=p.circle,save.id=save.id,w.adjust = 5.5,h.adjust =5.5, saving_name = paste0('_orderbysender_arrangedreceptor_',option,"_",LRname))
-
-  print(paste0("number of sfari gene in lr pairs:",table(unique(c(lig.rep_order$ligand,lig.rep_order$receptor)) %in% sfari.gene$gene.symbol)['TRUE']))
-
-  # write.csv(lig.rep_order,paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all, "_padj",thr.padjust,"_absNMD",thr.diff,"_",option,".csv"))
-}
-
-metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_DifferentialSpatialSignalingScore_0_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-lrcc.common = metric_score$LR_CC[metric_score$p.adjust<thr.padjust&abs(metric_score$mean_diff_normalized)>thr.diff]
-
-for (option in c(13,25,23)){
-  metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_DifferentialSpatialSignalingScore_',option,'_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  lrcc.common = intersect(lrcc.common,metric_score$LR_CC[metric_score$p.adjust<thr.padjust&abs(metric_score$mean_diff_normalized)>thr.diff])
-  
-}
-
-###-------------------- @ LL: need to tidy up code below ----------------------------------------------
-metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_DifferentialSpatialSignalingScore_',option,'_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-lig.rep_order.0 = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                                  "_padj",thr.padjust,"_absNMD",thr.diff,"_0.csv"))
-table(unique(c(lig.rep_order.0$ligand,lig.rep_order.0$receptor)) %in% sfari.gene$gene.symbol)['TRUE']
-lig.rep_order.13 = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                                  "_padj",thr.padjust,"_absNMD",thr.diff,"_13.csv"))
-table(unique(c(lig.rep_order.13$ligand,lig.rep_order.13$receptor)) %in% sfari.gene$gene.symbol)['TRUE']
-
-lig.rep_order.23 = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                                  "_padj",thr.padjust,"_absNMD",thr.diff,"_23.csv"))
-table(unique(c(lig.rep_order.23$ligand,lig.rep_order.23$receptor)) %in% sfari.gene$gene.symbol)['TRUE']
-lig.rep_order.24 = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                                  "_padj",thr.padjust,"_absNMD",thr.diff,"_24.csv"))
-table(unique(c(lig.rep_order.24$ligand,lig.rep_order.24$receptor)) %in% sfari.gene$gene.symbol)['TRUE']
-lig.rep_order.25 = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                                  "_padj",thr.padjust,"_absNMD",thr.diff,"_25.csv"))
-table(unique(c(lig.rep_order.25$ligand,lig.rep_order.25$receptor)) %in% sfari.gene$gene.symbol)['TRUE']
-lr.common = intersect(intersect(intersect(intersect(lig.rep_order.0$ligand.receptor,
-                                                    lig.rep_order.13$ligand.receptor),
-                                          lig.rep_order.23$ligand.receptor),
-                                lig.rep_order.24$ligand.receptor),
-                      lig.rep_order.25$ligand.receptor)
-lr.common.2 = intersect(intersect(intersect(lig.rep_order.0$ligand.receptor,
-                                                  lig.rep_order.13$ligand.receptor),
-                                        lig.rep_order.23$ligand.receptor),
-                      lig.rep_order.25$ligand.receptor)
-
-<<<<<<< HEAD
-=======
-# plot the ttest results
-lig.rep_order = VisualizeS3Dotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
-             filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
-             orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
-             cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_wilcoxtest,
-             cluster_column=cluster_column,spatial_network_name=spatial_network_name,assay = assay,
-             selected_pairs=selected_pairs_sfari,sfari = sfari,
-             highlight = highlight,
-             clustering='col',cluster_order_row = pair_order$sender.receiver,#cluster_order_col = cluster_order_col,
-             p.circle=p.circle,save.id=save.id,w.adjust = 5.5,h.adjust =5.5, saving_name = '_orderbysender')
-write.csv(lig.rep_order,paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                               "_padj",thr.padjust,"_absNMD",thr.diff,".csv"))
->>>>>>> 187c4778fc0c5b08129c3fe255b502dbbe124820
-# plot the ttest results again given the order of ligand receptor
-cluster_order_col = read.csv(paste0(data_dir_wilcoxtest,save.id,sfari,"_lig-rep_id_top",top_num_all,
-                                    "_padj",thr.padjust,"_absNMD",thr.diff,"_orderbyreceptor_jy2.csv"))
-cluster_order_col = paste0(cluster_order_col$ligand.receptor,"--",cluster_order_col$location)
-lig.rep_order = VisualizeS3Dotplot(metric_score=score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
-                             filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
-                             orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
-                             cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_wilcoxtest,
-                             cluster_column=cluster_column,spatial_network_name=spatial_network_name,assay = assay,
-                             selected_pairs=selected_pairs,#_nosfari,sfari = sfari,
-                             highlight = highlight,fontsize = 5,
-                             clustering='none',cluster_order_row = pair_order$sender.receiver,cluster_order_col = cluster_order_col,
-                             p.circle=p.circle,save.id=save.id,w.adjust = 5,h.adjust =5, saving_name = '_orderbysender_receptor_jy2')
-
-
-#score_sub = score[score$LR_comb %in% c("DLL3--NOTCH3","DLL3--NOTCH1","NLGN1--NRXN2","NLGN1--NRXN1","NLGN2--NRXN1","NLGN4X--NRXN1"),]
-score_sub = score_sub[score_sub$p.adjust<thr.padjust &abs(score_sub$mean_diff_normalized)>0.01,]
-score_sub$abs_NMD = abs(score_sub$mean_diff_normalized)
-View(score_sub)
-# visualze the normalized mean diff distribution
-png(paste0(data_dir_wilcoxtest,save.id,'_NMD_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score$mean_diff_normalized,breaks=100)
-dev.off()
-png(paste0(data_dir_wilcoxtest,save.id,'_NMD_-0.1_0.1_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score$mean_diff_normalized,breaks=3000,xlim=c(-0.1,0.1))
-dev.off()
-
-png(paste0(data_dir_wilcoxtest,save.id,'_MD_SpatialSignalingScore_all_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score$mean_diff,breaks=100)
-dev.off()
-
-# png(paste0(data_dir_wilcoxtest,save.id,'_NMD_SpatialSignalingScore_measuredgene_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-# hist(scorepred$mean_diff_normalized,breaks=50)
-# dev.off()
-# png(paste0(data_dir_wilcoxtest,save.id,'_NMD_-0.1_0.1_SpatialSignalingScore_measuredgene_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-# hist(scorepred$mean_diff_normalized,breaks=1000,xlim=c(-0.1,0.1))
-# dev.off()
-
-score_sub = score[score$p.adjust<=0.05,]
-score_sub = score_sub[abs(score_sub$mean_diff_normalized)>0.02,]
-score_sub = score_sub[score_sub$LR_comb %in% selected_pairs_sfari$LR_comb,]
-png(paste0(data_dir_wilcoxtest,save.id,'_NMD_SpatialSignalingScore_p.adj0.05_absmeandiff0.02_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score_sub$mean_diff_normalized,breaks=100)
-dev.off()
-png(paste0(data_dir_wilcoxtest,save.id,'_NMD_-0.05_0.05_SpatialSignalingScore_p.adj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score_sub$mean_diff_normalized,breaks=200,xlim=c(-0.05,0.05))
-dev.off()
 
 #-----------------------------visualize of positive control lig-rep---------------------------------------------------
 # lig-rep pairs from literature
@@ -1448,36 +1293,13 @@ ggplot()+ geom_tile(data = selDT, aes_string(x = "LR_comb", y = "LR_cell_comb", 
 ggsave(paste0(root_dir,"wilcoxtest/",save.id,'_',cluster_column,'_mean_ScaledSpatialSignalingScore_of_positive_lig-rep_on_ctrl_dataset_',spatial_network_name,LRname,'_colclip0.05.png'),
        width = 7.5,height=5.6,units = 'in')
 
-#-----------------------------plot hist of ScaledSpatialSignalingScore score---------------------
-ScaledSpatialSignalingScore = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-#ScaledSpatialSignalingScore_sub = ScaledSpatialSignalingScore[ScaledSpatialSignalingScore$p.adjust<=0.05,]
-ScaledSpatialSignalingScore_sub = ScaledSpatialSignalingScore[abs(ScaledSpatialSignalingScore$mean_diff)>0.0,]
-png(paste0(data_dir_wilcoxtest,'hist_mean_ctrl_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.png'),height=600,width=700)
-hist(ScaledSpatialSignalingScore$mean_ctrl,breaks=100)
-dev.off()
-png(paste0(data_dir_wilcoxtest,'hist_mean_ctrl_ScaledSpatialSignalingScore_padj0.05_absmeandiff0',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.png'),height=600,width=700)
-hist(ScaledSpatialSignalingScore_sub$mean_ctrl,breaks=100)
-dev.off()
 
-score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_DifferentialSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-score_sub = score[score$p.adjust<=0.05,]
-score_sub = score_sub[abs(score_sub$mean_diff)>0.0,]
-png(paste0(data_dir_wilcoxtest,'hist_mean_ctrl_SpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score$mean_ctrl,breaks=100)
-dev.off()
-png(paste0(data_dir_wilcoxtest,'hist_mean_ctrl_SpatialSignalingScore_padj0.05_absmeandiff0_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score_sub$mean_ctrl,breaks=100)
-dev.off()
-
-png(paste0(data_dir_wilcoxtest,'hist_mean_ctrl_SpatialSignalingScore_0_20_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.png'),height=600,width=700)
-hist(score$mean_ctrl,breaks=10000,xlim=c(0,20))
-dev.off()
 #-----------------------------compare ScaledSpatialSignalingScore calculated by measured and imputed expression-----------------------
 # need to run spatial LR cell cell interaction on SCT assay first
 assay = 'SCT'
 cluster_column = 'celltype'
 ScaledSpatialSignalingScore_measured = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-#SpatialSignalingScore_measured = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_SpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+
 png(paste0(root_dir,"measured_imputed/hist_ScaledSpatialSignalingScore_measured_all.png"),height=1000,width=1000)
 hist(ScaledSpatialSignalingScore_measured$mean_all,breaks=100)
 dev.off()
@@ -1485,18 +1307,19 @@ assay = 'SCTpred'
 cluster_column = 'imputed.celltype'
 
 ScaledSpatialSignalingScore_imputed = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-#SpatialSignalingScore_imputed = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_SpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,'.rds'))
+
 png(paste0(root_dir,"measured_imputed/hist_ScaledSpatialSignalingScore_imputed_all.png"),height=1000,width=1000)
 hist(ScaledSpatialSignalingScore_imputed$mean_all,breaks=100)
 dev.off()
-
+# get all ligand-receptor existing in Measured Merfish panel
 lig_rec = unique(ScaledSpatialSignalingScore_measured$LR_comb)
-max_LR_expr = data.frame(row.names = paste(lig_rec))
+
+# calculate max LR_expr across all cell identity pairs for measured and imputed separately
 max_LR_expr_pred = data.frame(row.names = paste(lig_rec))
 assay = 'SCTpred'
 cluster_column = 'imputed.celltype'
 
-for (dataset in data_name){# change dataset from 1 to length(data_name[dataset])11,15
+for (dataset in data_name){# 
   results_folder = paste0(data_dir,'/',dataset,'/')
   Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
   spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
@@ -1507,13 +1330,15 @@ for (dataset in data_name){# change dataset from 1 to length(data_name[dataset])
   rownames(LR_expr) = LR_expr$LR_comb
   LR_expr = LR_expr[lig_rec,]
   LR_expr = LR_expr[,-1]
-  #max lig_expr across all interaction for each lig-rep
+  #max lig_expr across all cell identity pairs for each lig-rep
   max_LR_expr_pred[[dataset]] = apply(LR_expr,1,max)#[lig_rec]
 }
+
+max_LR_expr = data.frame(row.names = paste(lig_rec))
 assay = 'SCT'
 cluster_column = 'celltype'
 
-for (dataset in data_name){# change dataset from 1 to length(data_name[dataset])11,15
+for (dataset in data_name){
   results_folder = paste0(data_dir,'/',dataset,'/')
   Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
   spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
@@ -1525,7 +1350,7 @@ for (dataset in data_name){# change dataset from 1 to length(data_name[dataset])
   LR_expr = LR_expr[lig_rec,]
   LR_expr = LR_expr[,-1]
   #max lig_expr across all interaction for each lig-rep
-  max_LR_expr[[dataset]] = apply(LR_expr,1,max)#[lig_rec]
+  max_LR_expr[[dataset]] = apply(LR_expr,1,max)
 }
 max_LR_expr$LR = rownames(max_LR_expr)
 max_LR_expr_pred$LR = rownames(max_LR_expr_pred)
@@ -1538,6 +1363,8 @@ max_LR_expr_all$imputed = max_LR_expr_pred_1$imputed
 
 ggplot(max_LR_expr_all,aes(x=measured,y=imputed))+geom_point(color='red',shape=1)+ggtitle('max_LR_expr_all')
 ggsave(paste0(root_dir,'/measured_imputed/imputed-measured.png'),height=10,width=10)
+
+#filter out the ligand-receptor with lower LR expression in both measured and imputed Merfish
 cutoff = 0.05
 max_LR_expr_all_select = max_LR_expr_all[max_LR_expr_all$imputed>cutoff & !is.na(max_LR_expr_all$measured)&max_LR_expr_all$measured>cutoff,]
 
@@ -1592,44 +1419,4 @@ ggsave(paste0(root_dir,"measured_imputed/log2_ScaledSpatialSignalingScore_measur
 
 #print the correlation
 cor(log2(all_scores_subset$ScaledSpatialSignalingScore_measured),log2(all_scores_subset$ScaledSpatialSignalingScore_imputed))
-#-------------
-all_scores = NULL
-for (dataset in data_name){
-  
-  results_folder = paste0(data_dir,dataset,'/')
-  if (!dir.exists(results_folder)){
-    dir.create(results_folder)}
-  
-  LR_comb_select = lig_rec#max_LR_expr_all_select$LR[max_LR_expr_all_select$variable %in% data_name[dataset] ]
-  if (length(LR_comb_select)!=0){
-    assay = 'SCTpred'
-    Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
-    spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
-    spatial_all_scores_pred = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","SpatialSignalingScore")]
-    assay = 'SCT'
-    Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,".rds"))
-    spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
-    spatial_all_scores = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","SpatialSignalingScore")]
-    colnames(spatial_all_scores)[3] = c("SpatialSignalingScore_measured")
-    spatial_all_scores$SpatialSignalingScore_imputed = spatial_all_scores_pred$SpatialSignalingScore
-    spatial_all_scores$old_name = data_name[dataset]
-    spatial_all_scores$dataset = substr(rename[dataset-7],1,17)
-    all_scores = rbind(all_scores,spatial_all_scores)
-  }
-}
-saveRDS(all_scores,paste0(root_dir,"measured_imputed/SpatialSignalingScore_measured_vs_imputed_common_LR.rds"))
-all_scores<-readRDS(paste0(root_dir,"measured_imputed/SpatialSignalingScore_measured_vs_imputed_common_LR.rds"))
-
-cutoff = 0
-all_scores_subset = all_scores[all_scores$SpatialSignalingScore_measured>cutoff & all_scores$SpatialSignalingScore_imputed>cutoff,]
-ggplot(data = all_scores_subset,aes(x=log2(SpatialSignalingScore_imputed),
-                                    y=log2(SpatialSignalingScore_measured)))+geom_point(aes(color=dataset))+
-  geom_abline(slope=1,intercept = 0)+
-  #geom_smooth(method = "lm", se = FALSE)+
-  theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
-
-ggsave(paste0(root_dir,"measured_imputed/log2_SpatialSignalingScore_measured_vs_imputed_color_data_cutoff_",cutoff,".png"),width = 14,height=10,units = 'in')
-
-#print the correlation
-cor(all_scores_subset$SpatialSignalingScore_measured,all_scores_subset$SpatialSignalingScore_imputed)
 
