@@ -108,16 +108,14 @@ sfari.gene = read.csv("/home/ubuntu/SFARI-Gene_genes_01-23-2023release_03-02-202
 # 2 ...
 # ...
 
-# load selected ligand-receptor pairs 
+##--- load selected ligand-receptor pairs ---
 LRname = "_exp-5_intersect" 
 selected_pairs = read.csv(file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
 selected_pairs = selected_pairs[,-1]
 selected_pairs$LR_comb = paste0(selected_pairs$ligand,'--',selected_pairs$receptor)
 
-
 #---------------- Note ---------------
-## all steps will saved intermediate results
-## once run the steps for the first time, steps behind will directly load the saved results
+## all steps will saved intermediate results. Subsequent steps will directly load the saved results
 
 #---------------- Subset ligand-receptor pairs for which ligand and/or receptor are SFARI genes--------------------
 selected_pairs_sfari = NULL
