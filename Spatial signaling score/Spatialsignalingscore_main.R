@@ -226,7 +226,7 @@ write.csv(proportion_all_homo,paste0(root_dir,'proportion/proportion_mean_homo_'
 ##--- apply threshold for homotypical celltype pairs ---
 proportion_homo_filtered = proportion_all_homo[proportion_all_homo$mean_ctrl>prop_thrd,]
 
-##--- heterotypical celltype pairs: A-B, B-A ---
+##--- heterotypic celltype pairs: A-B, B-A ---
 combn_DT = as.data.table(t(combn(selected_clusters, m = 2)))
 # direction 1: A-B
 combn_DT$LR_cell_comb_1 = paste0(combn_DT$V1,'--',combn_DT$V2)
@@ -249,7 +249,7 @@ for (i in seq(1,nrow(combn_DT))){
 }
 proportion_hetero_all = combn_DT[!is.na(combn_DT$proportion_1),]
 write.csv(proportion_hetero_all,paste0(root_dir,'proportion/proportion_mean_hetero_',cluster_column,'_',spatial_network_name,'.csv'))
-# apply threshold for homotypical celltype pairs, max proportion of two proportion for two direction > threshold
+# apply threshold for heterotypic celltype pairs: find the maximum proportion in either direction > threshold
 proportion_hetero_filtered = proportion_hetero_all[proportion_hetero_all$proportion>prop_thrd,]
 
 # all the celltype pairs after applying filtering
@@ -367,8 +367,6 @@ hist(log(LARB_expr),breaks=100000,xlim=c(0,10))
 dev.off()
 
 LARB_cutoff = exp(-5) # 2x peak
-rm(LARB_expr)
-gc()
 
 #======================= 4. CALCULATE SPATIAL SIGNALING SCORE =============================
 assay="SCTpred"
@@ -425,22 +423,9 @@ phenotypeA = phenotypeA[! phenotypeA %in% "20220916_JY_T2_B4_50"]
 phenotypeB = meta.mfish$data_name[ meta.mfish$diagnosis=="ASD" &
                                     meta.mfish$state=="diseased"]
 
-#--- use only layered controls ----
 grps = list("case_name" = case_name, 
-            "aphenotypic_case" = aphenotypic_case, 
             "phenotypeA" = phenotypeA, 
             "phenotypeB" = phenotypeB)
-
-for (group in names(grps)){
-  score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=get(group), 
-                                                            ctrl_name=layering_ctrl, selected_pairs= selected_pairs,
-                                                            cluster_column=cluster_column, selected_cluster_pairs = selected_cluster_pairs,
-                                                            spatial_network_name=spatial_network_name, data_dir=data_dir, save.id=save.id,
-                                                            assay = assay, LRname = LRname)
-  saveRDS(score_all_dataset,paste0(root_dir,'wilcoxtest/',save.id,'_dS3_', group, '_vs-layering-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-}
-
-#--- use all controls (layered and mislayered) ----
 for (group in names(grps)){
   score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=get(group), 
                                                           ctrl_name=ctrl_name, selected_pairs= selected_pairs,
@@ -453,7 +438,7 @@ for (group in names(grps)){
 
 #--- compare random sets of controls ----
 df <- data.frame()
-for (itr in 1:100){
+for (itr in 1:0){
   print(itr)
   ctrl1 <- union(sample(meta.mfish$data_name[meta.mfish$layering %in% "disorganized"], 3), sample(meta.mfish$data_name[meta.mfish$layering %in% "layered"], 4))
   ctrl2 <- ctrl_name[!ctrl_name %in% ctrl1]
@@ -549,7 +534,7 @@ old_sg_pairs = read.csv("/home/ubuntu/ligand-receptor_old2/B4/ttest/2_lig-rep_id
 metric_score_sub = metric_score[metric_score$LR_comb%in%old_sg_pairs$ligand.receptor,]
 
 
-#-===============visualize differential S3 in dotplot---------------------------------------------------------------------------
+#======================= 6. DOTPLOT VISUALIZATION OF CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE =============================
 assay='SCTpred'
 cluster_column = 'imputed.celltype'
 
@@ -562,7 +547,7 @@ color = "mean_diff_normalized"
 metrics = "score"
 thr.pvalue = NULL
 filtering = TRUE
-thr.diff = 0.006 # mean 99th percentile of NMD distribution in 50 randomized control-to-control comparisons = 0.005808734
+thr.diff = 0.006 # mean 99th percentile of NMD distribution in 50 randomized control-to-control comparisons 
 thr.padjust = 0.05
 thr.padjust.BH = NULL
 orderby = color 
@@ -576,38 +561,9 @@ p.circle = 0.05
 meanlig_thr = NULL
 meanrec_thr = NULL
 
-##--- define colors for signaling class -----------------------------------
-col.ls <- readRDS("/home/ubuntu/wilcoxtest/ArchR-col-palettes.rds")
-color_map = c("FGF"= col.ls$stallion2[[3]], "others"= col.ls$stallion2[[4]], "IgSF"= col.ls$stallion2[[5]],
-              "integrin"= col.ls$stallion2[[6]], "Notch"= col.ls$stallion2[[7]], "ECM"= col.ls$stallion2[[1]], 
-              "TGFb"= col.ls$stallion2[[9]], "Ephrin"= col.ls$stallion2[[2]], "Wnt"= col.ls$stallion2[[11]], 
-              "neuropeptide" = col.ls$stallion2[[15]], "EGF" = col.ls$stallion2[[17]], "growth factor" = col.ls$stallion2[[19]],
-              "LDL"= col.ls$stallion2[[8]], "RTN"= col.ls$stallion2[[10]], "TAM"= col.ls$stallion2[[12]], "synaptic"= col.ls$stallion2[[13]])
-
-##--- default cell identity pair order ------------------------------------
-selected_clusters = c("pioneer ExN" , "Cajal-Retzius", "deep-layer ExN", "subplate ExN","maturing ExN", "migrating ExN","newborn ExN", 
-                      "N-committed IP", "IP", "IP-committed RG", "oRG", "vRG" , "cycling RG", "RG-G2M")
-selected_clusters_pairs = expand.grid(selected_clusters,selected_clusters)
-selected_clusters_pairs$sender.receiver = paste0(selected_clusters_pairs$Var2,'--',selected_clusters_pairs$Var1)
-selected_pairs$ligand.location = NA
-
-##--- run lines below to customize cell identity pair order ---------------
-selected_clusters0 = c("cycling RG", "vRG", "oRG", "IP-committed RG", "RG-G2M")
-
-selected_clusters_pairs1 <- selected_clusters_pairs[selected_clusters_pairs$Var1 %in% selected_clusters0 & selected_clusters_pairs$Var2 %in% selected_clusters0, ]
-selected_clusters_pairs2 <- selected_clusters_pairs[selected_clusters_pairs$Var1 %in% c("N-committed IP", "IP") | selected_clusters_pairs$Var2 %in% c("N-committed IP", "IP"), ]
-selected_clusters_pairs3 <- selected_clusters_pairs[!selected_clusters_pairs$sender.receiver %in% selected_clusters_pairs1$sender.receiver, ]
-selected_clusters_pairs3 <- selected_clusters_pairs3[!selected_clusters_pairs3$sender.receiver %in% selected_clusters_pairs2$sender.receiver, ]
-
-grp1 = expand.grid(selected_clusters0, selected_clusters0)
-grp1$sender.receiver = paste0(grp1$Var2,'--',grp1$Var1)
-selected_clusters_pairs <- rbind(selected_clusters_pairs3, selected_clusters_pairs2, grp1)
-
-
-##--- plot wilcox test results --------------------------------------------
+##--- plot wilcoxon test results --------------------------------------------
 control.grp = "all"
-
-for (option in c("case_name", "aphenotypic_case", "phenotypeA", "phenotypeB")){
+for (option in c("case_name", "phenotypeA", "phenotypeB")){
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id, '_dS3_', option, '_vs-', control.grp, '-ctrls_', cluster_column,'_', spatial_network_name, "_assay_", assay, LRname,'.rds'))
   print(paste0(option, " ", nrow(metric_score[metric_score$p.adjust<thr.padjust & abs(metric_score$mean_diff_normalized) > 0.006,]), " significant LRCC"))
   
@@ -621,324 +577,14 @@ for (option in c("case_name", "aphenotypic_case", "phenotypeA", "phenotypeB")){
                                highlight = highlight, selected_clusters_pairs = selected_clusters_pairs,
                                clustering='col',cluster_order_row = selected_clusters_pairs$sender.receiver,#cluster_order_col = cluster_order_col,
                                p.circle=p.circle,save.id=save.id,w.adjust = 5, h.adjust = 4.5, saving_name = paste0('_pearson_',option,'_', control.grp, 'ctrls', LRname))
-  # write.csv(lig.rep_order,paste0(data_dir_wilcoxtest, save.id,'_', cluster_column, sfari,"_top",top_num_all, "_padj",thr.padjust, "_",option,"_",control.grp, 'ctrls', LRname,".csv"))
 }
 
 
-#-=============== find convergent LRCC ---------------------------------------------------
-metric_scoreB = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_phenotypeB_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-metric_scoreB= metric_scoreB[metric_scoreB$p.adjust<thr.padjust & abs(metric_scoreB$mean_diff_normalized) > 0.006, ]
-metric_score.aphenotypic = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_aphenotypic_case_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-metric_score.aphenotypic = metric_score.aphenotypic[metric_score.aphenotypic$p.adjust<thr.padjust & abs(metric_score.aphenotypic$mean_diff_normalized) > 0.006, ]
-
-common.LRCC <- list()
-for (group in c("phenotypeA")){
-  metric_score1 = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_', group, '_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  metric_score1 = metric_score1[metric_score1$p.adjust<thr.padjust & abs(metric_score1$mean_diff_normalized) > 0.006, ]
-  common.LRCC[[paste0(group, ':B_all-ctrls')]] <- intersect(metric_score1$LR_CC, metric_scoreB$LR_CC)
-  
-  ##--- also store phenotype-specific lrcc ---- 
-  common.LRCC[[paste0(group, '-specific')]] <- setdiff(metric_score1$LR_CC, intersect(metric_score1$LR_CC, metric_scoreB$LR_CC))
-  common.LRCC[[paste0('phenotypeB-specific')]] <- setdiff(metric_scoreB$LR_CC, intersect(metric_score1$LR_CC, metric_scoreB$LR_CC))
-  common.LRCC[[paste0('aphenotypic-specific')]] <- setdiff(metric_score.aphenotypic$LR_CC, intersect(metric_score1$LR_CC, metric_scoreB$LR_CC))
-  common.LRCC[[paste0('aphenotypic:A_all-ctrls')]] <- intersect(metric_score.aphenotypic$LR_CC, metric_score1$LR_CC)
-  common.LRCC[[paste0('aphenotypic:B_all-ctrls')]] <- intersect(metric_score.aphenotypic$LR_CC, metric_scoreB$LR_CC)
-  
-  ##--- store full results for future use --- 
-  common.LRCC[[paste0('intersect_A_full')]] <- metric_score1[metric_score1$LR_CC %in% intersect(metric_score1$LR_CC, metric_scoreB$LR_CC),]
-  common.LRCC[[paste0('intersect_B_full')]] <- metric_scoreB[metric_scoreB$LR_CC %in% intersect(metric_score1$LR_CC, metric_scoreB$LR_CC),]
-  common.LRCC[[paste0(group, '-specific_full')]] <- metric_score1[metric_score1$LR_CC %in% setdiff(metric_score1$LR_CC, intersect(metric_score1$LR_CC, metric_scoreB$LR_CC)),]
-  common.LRCC[[paste0('phenotypeB-specific_full')]] <- metric_scoreB[metric_scoreB$LR_CC %in% setdiff(metric_scoreB$LR_CC, intersect(metric_score1$LR_CC, metric_scoreB$LR_CC)),]
-  common.LRCC[[paste0('aphenotypic-specific_full')]] <- metric_score.aphenotypic[metric_score.aphenotypic$LR_CC %in% setdiff(metric_score.aphenotypic$LR_CC, intersect(metric_score1$LR_CC, metric_scoreB$LR_CC)),]
-  common.LRCC[[paste0('intersect_aphenotypic_full')]] <- metric_score.aphenotypic[metric_score.aphenotypic$LR_CC %in% intersect(metric_score1$LR_CC, metric_scoreB$LR_CC),]
-  
-
-}
-
-saveRDS(common.LRCC, "/home/ubuntu/wilcoxtest/common-LRCC_padj0.05_absNMD0.006.rds")
-
-
-
-##--- plot Venn diagram -----
-library(VennDiagram)
-library(RColorBrewer)
-venn.diagram(
-  x = list(metric_scoreB$LR_CC, metric_score1$LR_CC),
-  category.names = c("                                                                                  B" , "A                                                       "),
-  filename = 'perturbations shared by A and B.png',
-  output=TRUE,
-  imagetype="png" ,
-  height = 2000 , 
-  width = 2000 , 
-  resolution = 600,
-  fill = c("#b19B9", "#FFFF00"), inverted = TRUE, margin = 0.2
-)
-
-##--- correlate the 2 ASD subtypes -----
-metric_scoreA = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_phenotypeA_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-metric_scoreA = metric_scoreA[metric_scoreA$p.adjust<thr.padjust & abs(metric_scoreA$mean_diff_normalized) > 0.006, ]
-
-df <- data.frame()
-df <- metric_scoreA[metric_scoreA$LR_CC %in% common.LRCC$`phenotypeA:B_all-ctrls`, c("LR_CC", "mean_diff")]
-colnames(df)[[2]] = "A"
-df <- merge(df, metric_scoreB[metric_scoreB$LR_CC %in% common.LRCC$`phenotypeA:B_all-ctrls`, c("LR_CC", "mean_diff")], by.y = "LR_CC", all.y = FALSE, all.x = FALSE)
-colnames(df)[[3]] = "B"
-
-ggplot(df, aes(x=log2(abs(df[, "A"])), y=log2(abs(df[, "B"]))) )+
-  geom_point(size = 0.1) +
-  theme_classic() +
-  theme(axis.text=element_text(size=12),
-        axis.title=element_text(size=12)) + #ylim(-14, 7)+xlim (-15, 7) +
-  labs(title ="differential S3", x = paste0("log2 of absolute A"),  y = paste0("log2 of absolute B") )
-ggsave("dS3_log2-absA_vs_log2-absB_AMD_padj0.05_absNMD0.006.png", units="px", width=1800, height=1800, dpi=600)
-
-ggplot(df, aes(x=df[, "A"], y=df[, "B"] ))+
-  geom_point(size = 0.1) +
-  theme_classic() +
-  theme(axis.text=element_text(size=12),
-        axis.title=element_text(size=12)) + #ylim(-14, 7)+xlim (-15, 7) +
-  labs(title ="differential S3", x = paste0("A"),  y = paste0("B") )
-ggsave("dS3_A_vs_B_AMD_padj0.05_absNMD0.006.png", units="px", width=1800, height=1800, dpi=600)
-
-cor(df[, "A"], df[, "B"])
-
-
-##--- check correlation for a random set ----------
-metric_scoreA = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_phenotypeA_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-metric_scoreB = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_phenotypeB_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-
-common <- intersect(metric_scoreB$LR_CC, metric_scoreA$LR_CC)
-common <- setdiff(common, common.LRCC$`phenotypeA:B_all-ctrls`)
-
-set.seed(15)
-common <- sample(common, 651, replace = FALSE) #5278
-
-metric_scoreB <- metric_scoreB[metric_scoreB$LR_CC %in% common, ]
-metric_scoreA <- metric_scoreA[metric_scoreA$LR_CC %in% common, ]
-
-df <- data.frame()
-df <- metric_scoreA[, c("LR_CC", "mean_diff")]
-colnames(df)[[2]] = "A"
-df <- merge(df, metric_scoreB[, c("LR_CC", "mean_diff")], by.y = "LR_CC", all.y = FALSE, all.x = FALSE)
-colnames(df)[[3]] = "B"
-
-cor(df[, "A"], df[, "B"])
-
-ggplot(df, aes(x=log2(abs(df[, "A"])), y=log2(abs(df[, "B"]))) )+
-  geom_point(size = 0.1) +
-  theme_classic() +
-  theme(axis.text=element_text(size=12),
-        axis.title=element_text(size=12)) + #ylim(-14, 7)+xlim (-15, 7) +
-  labs(title ="differential S3", x = paste0("log2 of absolute A"),  y = paste0("log2 of absolute B") )
-ggsave("dS3_log2-absA_vs_log2-absB_AMD_random651.png", units="px", width=1800, height=1800, dpi=600)
-
-ggplot(df, aes(x=df[, "A"], y=df[, "B"] ))+
-  geom_point(size = 0.1) +
-  theme_classic() +
-  theme(axis.text=element_text(size=12),
-        axis.title=element_text(size=12)) + #ylim(-14, 7)+xlim (-15, 7) +
-  labs(title ="differential S3", x = paste0("A"),  y = paste0("B") )
-ggsave("dS3_A_vs_B_AMD_random651.png", units="px", width=1800, height=1800, dpi=600)
-
-
-# ##--- check how many A-B common perturbations are duplicated in all-all comparison ---- 
-# lrcc <- common.LRCC$`phenotypeA:B_all-ctrls`
-# metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_case_name_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-# metric_score <- metric_score[metric_score$p.adjust < thr.padjust & abs(metric_score$mean_diff_normalized) > 0.006, ]
-# common.lrcc.in0 <- intersect(metric_score$LR_CC, lrcc) 
-# write.csv(common.lrcc.in0, "A-B_shared-LRCC-perturbations_found-in_all-to-all.csv")
-# 
-# lrcc <- as.data.frame(common.LRCC$`phenotypeA:B_all-ctrls`)
-# colnames(lrcc) = "lrcc"
-# lrcc <- t(as.data.frame(strsplit(as.character(lrcc$lrcc), '---', fixed=TRUE)))
-# write.csv(lrcc, "A-B_shared-LRCC-perturbations.csv")
-
-
-
-
-#-=============== DOTPLOT CONVERGENT perturbations common to A and B using all-to-all values ------- 
-source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot2.R")
-top_num_all = 100
-
-metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_case_name_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-
-lig.rep_order = read_excel(paste0(data_dir_wilcoxtest,"2_imputed.celltype_top100_padj0.05_exp-5_intersect_summary.xlsx"), "A-B-common_top100")
-lig.rep_order$ligand.receptor...1 = NULL
-colnames(lig.rep_order)[3] = "ligand.receptor"
-lig.rep_order = VisualizeS3Dotplot2(metric_score=metric_score, size=size,color=color,metrics = metrics,thr.padjust.BH = thr.padjust.BH,
-                              filtering = filtering,thr.pvalue = thr.pvalue,thr.diff = thr.diff,thr.padjust = thr.padjust,
-                              orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
-                              cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_wilcoxtest,
-                              cluster_column=cluster_column,spatial_network_name=spatial_network_name,assay = assay,
-                              selected_pairs=selected_pairs,#_nosfari,sfari = sfari,
-                              highlight = highlight,selected_clusters_pairs = selected_clusters_pairs,
-                              clustering='none',cluster_order_row = selected_clusters_pairs$sender.receiver,cluster_order_col = lig.rep_order$ligand.receptor,
-                              p.circle=p.circle,save.id=save.id,w.adjust =5,h.adjust =4, saving_name = paste0("_ordered_A-B-common_top100_",LRname))
-
-lig.rep_order = read_excel(paste0(data_dir_wilcoxtest,"2_imputed.celltype_top100_padj0.05_exp-5_intersect_summary.xlsx"), "A-B-common_top100")
-lig.rep_order$ligand.receptor...1 <- factor(lig.rep_order$ligand.receptor...1, levels = lig.rep_order$ligand.receptor...1)
-ggplot(lig.rep_order, aes(y = lig.rep_order$ligand.receptor...1, fill = lig.rep_order$`signaling class`)) +
-  geom_bar() +
-  scale_fill_manual(values=color_map) +
-  coord_flip()+theme_classic()+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1), legend.text = element_text(size=14))
-ggsave(paste0(data_dir_wilcoxtest, "A-B-common_top100_legend.png"), units="px", width=8000, height=2000)
-
-
-#-=============== DOTPLOT A-specific and B-specific perturbations (DIVERGENT) -------------------------- 
-LRorder = "ordered" # if pearson, change cluster to col and comment out cluster_order_col
-
-for (option in c("phenotypeB")){
-  metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_', option, '_vs-all-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-  print(paste0(option, " ", nrow(metric_score[metric_score$p.adjust<thr.padjust & abs(metric_score$mean_diff_normalized)>0.006,]), " significant LRCC"))
-  
-  # remove LRCC shared by A and B
-  metric_score <- metric_score[!metric_score$LR_CC %in% common.LRCC$`phenotypeA:B_all-ctrls`, ]
-  
-  # run segment if using pre-ordered LR sequence from excel
-  if (LRorder == "ordered"){
-    if (option == 'phenotypeA'){
-      sheet = 'phenotypeA-specific'
-      }else if (option == 'phenotypeB'){
-        sheet = 'phenotypeB-specific'
-      }
-    lig.rep_order = read_excel(paste0(data_dir_wilcoxtest,"2_imputed.celltype_top100_padj0.05_exp-5_intersect_summary.xlsx"), as.character(sheet))
-    lig.rep_order$ligand.receptor...1 = NULL
-    colnames(lig.rep_order)[3] = "ligand.receptor"
-    lig.rep_order$`signaling class` <- factor(lig.rep_order$`signaling class`, levels = c("ECM", "Ephrin","IgSF","integrin", "LDL","RTN", "synaptic", "TAM", "EGF", "FGF", "growth factor","neuropeptide", "Notch",  "TGFb", "Wnt", "others"))
-  }
-  lig.rep_order = VisualizeS3Dotplot(metric_score=metric_score, size=size,color=color,diff=diff,
-                               metrics = metrics,thr.padjust.BH = thr.padjust.BH,
-                               filtering = filtering, thr.pvalue = thr.pvalue, thr.diff = thr.diff,thr.padjust = thr.padjust,
-                               orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
-                               cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_wilcoxtest,
-                               cluster_column=cluster_column,spatial_network_name=spatial_network_name,assay = assay,
-                               selected_pairs=selected_pairs,#_sfari,sfari = sfari,
-                               highlight = highlight, selected_clusters_pairs = selected_clusters_pairs,
-                               clustering='none',cluster_order_row = selected_clusters_pairs$sender.receiver, cluster_order_col = lig.rep_order$ligand.receptor,
-                               p.circle=p.circle,save.id=save.id,w.adjust = 5, h.adjust = 4, saving_name = paste0('_', LRorder, '_',option,'-specific_allctrls_', LRname))
-  print(paste0("number of sfari gene in lr pairs:",table(unique(c(lig.rep_order$ligand,lig.rep_order$receptor)) %in% sfari.gene$gene.symbol)['TRUE']))
-  write.csv(lig.rep_order,paste0(data_dir_wilcoxtest, save.id, '_', cluster_column, sfari, "_top", top_num_all, "LR_padj",thr.padjust,"_",option,"-specific_allctrls_",LRname,".csv"))
-  
-  ##------ plot color bar for signaling class --------------
-  lig.rep_order = read_excel(paste0(data_dir_wilcoxtest,"2_imputed.celltype_top100_padj0.05_exp-5_intersect_summary.xlsx"), as.character(sheet))
-  lig.rep_order$ligand.receptor...1 <- factor(lig.rep_order$ligand.receptor...1, levels = lig.rep_order$ligand.receptor...1)
-  lig.rep_order$`signaling class` <- factor(lig.rep_order$`signaling class`, levels = c("ECM", "Ephrin","IgSF","integrin", "LDL","RTN", "synaptic", "TAM", "EGF", "FGF", "growth factor","neuropeptide", "Notch",  "TGFb", "Wnt", "others"))
-  
-  ggplot(lig.rep_order, aes(y = lig.rep_order$ligand.receptor...1, fill = lig.rep_order$`signaling class`)) +
-    geom_bar() +
-    scale_fill_manual(values=color_map) +
-    coord_flip()+theme_classic()+
-    theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1), legend.text = element_text(size=14))
-  ggsave(paste0(data_dir_wilcoxtest, as.character(option), "_legend.png"), units="px", width=8000, height=2000)
-}
-
-
-
-#=============== SIGNALING CLASS PROPORTIONS -----------------------------
-# conditions: (i) convergent, (2) A-specific, (3) B-specific, (4) aphenotypic
-# input: excel file with signaling class annotation. convergent sheet has differen column names
-
-#-- convergent ---
-sigclass = read_excel(paste0(data_dir_wilcoxtest,"2_imputed.celltype_top100_padj0.05_exp-5_intersect_summary.xlsx"), 'A-B-common')
-sigclass = sigclass[, c('ligand.receptor', 'signaling class', 'class')]
-sigclass = sigclass[!duplicated(sigclass), ]
-sigclass$class = factor(sigclass$class, levels = c("RG", "ExN"))
-sigclass$`signaling class` <- factor(sigclass$`signaling class`, levels = c("ECM", "Ephrin","IgSF","integrin", "LDL","RTN", "synaptic", "TAM", "EGF", "FGF", "growth factor","neuropeptide", "Notch",  "TGFb", "Wnt", "others"))
-
-ggplot(sigclass, aes(x = `signaling class`, fill = `signaling class`)) + 
-  geom_bar(stat = "count")+
-  theme_classic() + 
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1))+
-  scale_fill_manual("Legend", values = color_map)+
-  facet_wrap(~class, scales = "free_y")+
-  guides(fill="none")
-ggsave(last_plot(), file=paste0( "/home/ubuntu/ligand-receptor-new/wilcoxtest/A-B-common_perturbed-signaling-classes.png"), width = 12, height = 7, units = "cm", type = "cairo")
-
-#-- phenotype-specific ---  
-# only the top 100 LRCC of each phenotype-specific set are annotated with signaling class. 
-for (cond in c('phenotypeA-specific_full', 'phenotypeB-specific_full', 'aphenotypic-specific_full')){
-  if (cond == 'phenotypeA-specific_full'){
-    sheet = 'phenotypeA-specific'
-  }else if (cond == 'phenotypeB-specific_full'){
-    sheet = 'phenotypeB-specific'
-  }else if (cond == 'aphenotypic-specific_full'){
-    sheet = 'aphenotypic_case'
-  }
-  
-  sigclass = read_excel(paste0(data_dir_wilcoxtest,"2_imputed.celltype_top100_padj0.05_exp-5_intersect_summary.xlsx"), sheet)
-  sigclass$ligand.receptor...1 = NULL
-  colnames(sigclass)[3] = "ligand.receptor"
-  sigclass = sigclass[, c('ligand.receptor', 'signaling class')]
-  sigclass = sigclass[!duplicated(sigclass), ]
-
-  df <- common.LRCC[[cond]]
-  names(df)[names(df) == 'LR_comb'] <- 'ligand.receptor'
-  df <- merge(df, sigclass, by = 'ligand.receptor', all.x = TRUE)
-  df$`signaling class` <- factor(df$`signaling class`, levels = c("ECM", "Ephrin","IgSF","integrin", "LDL","RTN", "synaptic", "TAM", "EGF", "FGF", "growth factor","neuropeptide", "Notch",  "TGFb", "Wnt", "others"))
-  
-
-  ## signaling in top 100 perturbed LRCC   
-  ggplot(df, aes(x = `signaling class`, fill = `signaling class`)) +
-    geom_bar(stat = "count")+
-    theme_classic() +
-    theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1))+
-    scale_fill_manual("Legend", values = color_map)+
-    scale_y_continuous(limits = c(0,80))+
-    guides(fill="none")
-  ggsave(last_plot(), file=paste0( "/home/ubuntu/ligand-receptor-new/wilcoxtest/", cond, "_perturbed-signaling-classes.png"), width = 5, height = 5, units = "cm", type = "cairo")
-}
-
-
-#-=============== CELL IDENTITY PAIR PROPORTIONS ------------
-for (cond in c('intersect_A_full')){ #}, 'phenotypeA-specific_full', 'phenotypeB-specific_full', 'aphenotypic-specific_full')){
-  df <- common.LRCC[[cond]]
-  df <- df[df$LR_cell_comb %in% selected_clusters_pairs$sender.receiver, ]
-  df$LR_cell_comb = factor(df$LR_cell_comb, levels = selected_clusters_pairs$sender.receiver)
-  ggplot(df, aes(x = LR_cell_comb)) + 
-    geom_bar(stat = 'count')+
-    theme_classic() + 
-    theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1, size = 10), axis.text.y = element_text(size=10))+
-    coord_flip()
-  ggsave(last_plot(), file=paste0( "/home/ubuntu/ligand-receptor-new/wilcoxtest/affected-cell-identity-pairs_", cond, ".png"), width = 12, height = 5, units = "cm", type = "cairo")
-}
-
-
-
-option = "case_name"
-metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_dS3_', option, '_vs-', control.grp, '-ctrls_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-metric_score = metric_score[metric_score$p.adjust<thr.padjust & abs(metric_score$mean_diff_normalized) > 0.006, ]
-
-selected_clusters1 = c("pioneer ExN" , "Cajal-Retzius", "deep-layer ExN", "subplate ExN","maturing ExN", "migrating ExN","newborn ExN")
-selected_clusters_pairs1 = expand.grid(selected_clusters1,selected_clusters1)
-selected_clusters_pairs1$sender.receiver = paste0(selected_clusters_pairs1$Var1,'--',selected_clusters_pairs1$Var2)
-metrc_score.NN <- metric_score[metric_score$LR_cell_comb %in% selected_clusters_pairs1$sender.receiver, ]
-table(metric_score$LR_cell_comb %in% selected_clusters_pairs1$sender.receiver)
-
-selected_clusters2 = c( "N-committed IP", "IP",  "cycling RG", "oRG","vRG" ,"IP-committed RG", "RG-G2M")
-selected_clusters_pairs2 = expand.grid(selected_clusters2,selected_clusters2)
-selected_clusters_pairs2$sender.receiver = paste0(selected_clusters_pairs2$Var1,'--',selected_clusters_pairs2$Var2)
-metrc_score.PP <- metric_score[metric_score$LR_cell_comb %in% selected_clusters_pairs2$sender.receiver, ]
-table(metric_score$LR_cell_comb %in% selected_clusters_pairs2$sender.receiver)
-
-metrc_score.rest <- metric_score[!metric_score$LR_cell_comb %in% c(selected_clusters_pairs1$sender.receiver, selected_clusters_pairs2$sender.receiver), ]
-
-
-
-
-
-
-##--- double-check metric_score -------
-test<-wilcox.test(as.numeric(metric_score[12,colnames(metric_score)%in% ctrl_name]),
-                  as.numeric(metric_score[12,colnames(metric_score)%in% case_name]))
-
-
-
-#-----------------------------visualize of positive control lig-rep---------------------------------------------------
-# lig-rep pairs from literature
+#======================= 7. HEATMAP VISUALIZATION OF POSITIVE-CONTROL LIGAND-RECEPTOR INTERACTIONS =============================
+##--- ligand-receptor pairs from literature ---
 lig_rep_positive =  read.csv(file='/home/ubuntu/positive_ctrl/lig-rec-shortlist_230705_v2.txt')
 
-# shortlist celltype pairs
+##--- shortlist celltype pairs ---
 celltype_select_1 = expand.grid(selected_clusters,selected_clusters)
 colnames(celltype_select_1) = c('receiver','sender')
 celltype_select_1$sender.receiver = paste0(celltype_select_1$sender,'--',celltype_select_1$receiver)
@@ -949,12 +595,12 @@ celltype_select_1 = celltype_select_1[celltype_select_1$sender.receiver %in% cel
 celltype_select_1 = transpose(as.data.frame(strsplit(celltype_select, split = "--")))
 colnames(celltype_select_1) = c('sender','receiver')
 
-#get the ScaledSpatialSignalingScore for all dataset all lig-rep pairs
+##--- get ScaledSpatialSignalingScore for all datasets and all ligand-receptor pairs ---
 ScaledSpatialSignalingScore = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
 celltype_select_1 = celltype_select_1[celltype_select_1$sender.receiver %in% unique(ScaledSpatialSignalingScore$LR_cell_comb),]
 #celltype_select_1 = celltype_select_1[celltype_select_1$sender.receiver %in% sign_celltype_pairs,]
 
-#subset control and positive selected lig-rep
+##--- subset control datasets and their positive-control ligand-receptor interactions
 ScaledSpatialSignalingScore = ScaledSpatialSignalingScore[ScaledSpatialSignalingScore$LR_comb %in% lig_rep_positive_1$LR_comb,]
 #subset selected celltype pairs
 ScaledSpatialSignalingScore = ScaledSpatialSignalingScore[ScaledSpatialSignalingScore$LR_cell_comb %in% celltype_select_1$sender.receiver,]
@@ -963,39 +609,29 @@ ScaledSpatialSignalingScore_temp = expand.grid(celltype_select_1$sender.receiver
 colnames(ScaledSpatialSignalingScore_temp) = c("LR_cell_comb","LR_comb"  )
 ScaledSpatialSignalingScore_temp$LR_CC = paste0(ScaledSpatialSignalingScore_temp$LR_comb,'---',ScaledSpatialSignalingScore_temp$LR_cell_comb)
 ScaledSpatialSignalingScore_temp$mean_ctrl = 0
-# get the mean ScaledSpatialSignalingScore across all controls
 
+##--- get the mean ScaledSpatialSignalingScore across all controls ---
 ScaledSpatialSignalingScore = rbind(ScaledSpatialSignalingScore[,c("LR_cell_comb","LR_comb","LR_CC" ,"mean_ctrl" )],
                                     ScaledSpatialSignalingScore_temp[!ScaledSpatialSignalingScore_temp$LR_CC%in%ScaledSpatialSignalingScore$LR_CC,])
-
 selDT = as.data.table(ScaledSpatialSignalingScore)
-#reshape
 selDT_d = data.table::dcast.data.table(selDT, LR_cell_comb ~LR_comb, value.var = cluster_on, fill = 0)
 rownames = as.character(selDT_d[[1]])
-#selDT_d = selDT_d[,-1]
-#rownames(selDT_d) = rownames
 write.csv(selDT_d,file=paste0(root_dir,"wilcoxtest/","pos-ctrl-ScaledSpatialSignalingScore.csv"))
-#png(paste0(data_dir_wilcoxtest,save.id,'_',cluster_column,'_mean_SpatialSignalingScore_of_positive_lig-rep_on_ctrl_dataset_',spatial_network_name,'.png'),
-#    width = 800,height=600)
-#pheatmap(selDT_d,scale='column',cluster_cols = FALSE,cluster_rows = FALSE)
-#dev.off()
-# change the row order
+
 clus_sort_names_row = celltype_select_1$sender.receiver
-#write.csv(clus_sort_names_row,paste0(root_dir,"positive_ctrl/","selected celltype pairs sender.csv"))
 y.text <- transpose(as.data.frame(strsplit(clus_sort_names_row, split = "--")))
 colnames(y.text ) = c('sender', 'receiver')
 y.text$sender.receiver = paste0(y.text$sender,"--",y.text$receiver)
 y.text$color = 'black'
 y.text$symble = "-"
-#y.text$color[y.text$sender.receiver %in% sign_celltype_pairs] = 'red'
 selDT[, `:=`(LR_cell_comb, factor(LR_cell_comb, clus_sort_names_row))]
-# change the col order
+
+##--- change the col order ---
 clus_sort_names_col = lig_rep_positive_1$LR_comb
 x.text <- transpose(as.data.frame(strsplit(clus_sort_names_col, split = "--")))
 colnames(x.text) = c('ligand', 'receptor')
 selDT[, `:=`(LR_comb, factor(LR_comb, clus_sort_names_col))]
 
-# set the max of the color scale
 selDT$mean_ctrl[selDT$mean_ctrl>0.05]=0.05
 max = max(selDT$mean_ctrl)
 median = median(selDT$mean_ctrl)
@@ -1021,32 +657,25 @@ ggsave(paste0(root_dir,"wilcoxtest/",save.id,'_',cluster_column,'_mean_ScaledSpa
        width = 7.5,height=5.6,units = 'in')
 
 
-#-----------------------------compare ScaledSpatialSignalingScore calculated by measured and imputed expression-----------------------
-# need to run spatial LR cell cell interaction on SCT assay first
+#======================= 8. COMPARE SCALED SPATIAL SIGNALING SCORE CALCULATED WITH MEASURED AND IMPUTED EXPRESSION =============================
+##--- need to run spatial LR cell cell interaction on SCT assay first ---
 assay = 'SCT'
 cluster_column = 'celltype'
 ScaledSpatialSignalingScore_measured = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
 
-png(paste0(root_dir,"measured_imputed/hist_ScaledSpatialSignalingScore_measured_all.png"),height=1000,width=1000)
-hist(ScaledSpatialSignalingScore_measured$mean_all,breaks=100)
-dev.off()
 assay = 'SCTpred'
 cluster_column = 'imputed.celltype'
-
 ScaledSpatialSignalingScore_imputed = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
 
-png(paste0(root_dir,"measured_imputed/hist_ScaledSpatialSignalingScore_imputed_all.png"),height=1000,width=1000)
-hist(ScaledSpatialSignalingScore_imputed$mean_all,breaks=100)
-dev.off()
-# get all ligand-receptor existing in Measured Merfish panel
+##--- get all ligand-receptor existing in Measured Merfish panel ---
 lig_rec = unique(ScaledSpatialSignalingScore_measured$LR_comb)
 
-# calculate max LR_expr across all cell identity pairs for measured and imputed separately
+##--- calculate max LR_expr across all cell identity pairs for measured and imputed separately ---
 max_LR_expr_pred = data.frame(row.names = paste(lig_rec))
 assay = 'SCTpred'
 cluster_column = 'imputed.celltype'
 
-for (dataset in data_name){# 
+for (dataset in data_name){ 
   results_folder = paste0(data_dir,'/',dataset,'/')
   Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
   spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
@@ -1091,11 +720,11 @@ max_LR_expr_all$imputed = max_LR_expr_pred_1$imputed
 ggplot(max_LR_expr_all,aes(x=measured,y=imputed))+geom_point(color='red',shape=1)+ggtitle('max_LR_expr_all')
 ggsave(paste0(root_dir,'/measured_imputed/imputed-measured.png'),height=10,width=10)
 
-#filter out the ligand-receptor with lower LR expression in both measured and imputed Merfish
+##--- filter out the ligand-receptor with lower LR expression in both measured and imputed Merfish ---
 cutoff = 0.05
 max_LR_expr_all_select = max_LR_expr_all[max_LR_expr_all$imputed>cutoff & !is.na(max_LR_expr_all$measured)&max_LR_expr_all$measured>cutoff,]
 
-#draw scatter plot
+##--- scatter plot ---
 all_scores = NULL
 for (dataset in data_name){
   
@@ -1141,9 +770,6 @@ ggplot(data = all_scores_subset,aes(x=log2(ScaledSpatialSignalingScore_imputed),
   geom_abline(slope=1,intercept = 0)+theme_bw()+
   #geom_smooth(method = "lm", se = FALSE)+
   theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
-
 ggsave(paste0(root_dir,"measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_cutoff_",cutoff,".png"),width = 15,height=7,units = 'in')
-
-#print the correlation
 cor(log2(all_scores_subset$ScaledSpatialSignalingScore_measured),log2(all_scores_subset$ScaledSpatialSignalingScore_imputed))
 
