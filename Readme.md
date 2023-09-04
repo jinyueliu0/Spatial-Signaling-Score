@@ -1,8 +1,8 @@
-This github contains analysis pipelines for multiplexed RNA imaging data from brain organoid tissue sections.
+This github contains analysis pipelines for multiplexed RNA imaging data on brain organoid tissue sections.
 
 ## 1. Spot assignment
-1. The pipeline to assignment RNA spots into cells using binary search algorithm
-2. EDT(Euclidean distance transfrom) was used to dilate each segmented nucleus by 2.2um to obtain cell mask
+1. Assign RNA spots to cells using binary search algorithm
+2. Dilate each segmented nucleus to obtain cell mask using Euclidean distance transform
 
 ## 2. Spatial signaling score
-The pipeline of creating cell-cell contact graph and calculating spatial signaling score, differential spatial signalinf score
+Create cell-cell contact graph and calculate spatial signaling score and differential spatial signaling score
