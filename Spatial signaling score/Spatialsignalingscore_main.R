@@ -436,10 +436,9 @@ for (group in names(grps)){
 }
 
 
-#--- compare random sets of controls ----
+#--- compare random sets of controls: we use mean 99th percentile of NMD distribution in 50 randomized control-to-control comparisons as threshold ----
 df <- data.frame()
-for (itr in 1:0){
-  print(itr)
+for (itr in 1:50){
   ctrl1 <- union(sample(meta.mfish$data_name[meta.mfish$layering %in% "disorganized"], 3), sample(meta.mfish$data_name[meta.mfish$layering %in% "layered"], 4))
   ctrl2 <- ctrl_name[!ctrl_name %in% ctrl1]
   score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=ctrl2, 
@@ -448,90 +447,22 @@ for (itr in 1:0){
                                                             spatial_network_name=spatial_network_name, data_dir=data_dir,save.id=save.id,
                                                             assay = assay,LRname = LRname)
   saveRDS(score_all_dataset,paste0(root_dir,'wilcoxtest/',save.id,'_dS3_ctrlvsctrl-itr', itr, '_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
+  
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id,'_dS3_ctrlvsctrl-itr', itr, '_',cluster_column,'_',spatial_network_name,"_assay_",assay, LRname, '.rds'))
   metric_score <- metric_score[metric_score$p.adjust < thr.padjust, ]
   print(nrow(metric_score[metric_score$p.adjust < thr.padjust,]))
   
   df[itr, 1:6] <- summary(metric_score$mean_diff_normalized)
   df[itr, 7] <- mean(abs(metric_score$mean_diff_normalized))
-  print(nrow(metric_score[metric_score$p.adjust < thr.padjust & abs(metric_score$mean_diff_normalized) > 0.006, ]))
-  
 }
-
 colnames(df) <- c("min","Q1", "median", "mean", "Q3", "max", "mean abs NMD")
-saveRDS(df, "/home/ubuntu/ligand-receptor-new/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
-# if saved , can directly load
-#df <- readRDS("/home/ubuntu/ligand-receptor-new/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
-
 
 for (itr in 1:50){
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id,'_dS3_ctrlvsctrl-itr', itr, '_',cluster_column,'_',spatial_network_name,"_assay_",assay, LRname, '.rds'))
   print(nrow(metric_score[metric_score$p.adjust < thr.padjust & abs(metric_score$mean_diff_normalized) > mean(df$V9), ]))
 }
-
 colnames(df[, 8:10]) <- c("95th percentile", "99th percentile", "99.9th percentile")
-
-
-#-----------------------------
-assay='SCTpred'
-cluster_column = 'imputed.celltype'
-option = ""
-metric_score = readRDS(paste0(data_dir_wilcoxtest,save.id,'_DifferentialSpatialSignalingScore',option,'_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
-metric_score = metric_score[metric_score$mean_ctrl>0.001&metric_score$mean_case>0.001,]
-variance = data.frame(row.names=metric_score$LR_CC)
-for (dataset in case_name){
-  variance[[dataset]] = abs(metric_score[[dataset]] - metric_score$mean_case)/abs( metric_score$mean_case)
-}
-
-sum_case = apply(variance,2,mean,na.rm=TRUE)
-
-variance.ctrl = data.frame(row.names=metric_score$LR_CC)
-for (dataset in ctrl_name){
-  variance.ctrl[[dataset]] = abs(metric_score[[dataset]] - metric_score$mean_ctrl)/abs(metric_score$mean_ctrl)
-}
-sum_ctrl = apply(variance.ctrl,2,mean,na.rm=TRUE)
-
-sum_case.dataframe = data.frame(dataset= names(sum_case),S3tomean=sum_case)
-sum_case.dataframe$diagnosis = 'ASD'
-
-sum_ctrl.dataframe = data.frame(dataset= names(sum_ctrl),S3tomean=sum_ctrl)
-sum_ctrl.dataframe$diagnosis = 'ctrl'
-
-sum.dataframe = rbind(sum_case.dataframe,sum_ctrl.dataframe)
-sum.dataframe$bud = 'bud'
-sum.dataframe[sum.dataframe$dataset %in% bud_less,]$bud = 'budless'
-ggplot(data=sum.dataframe,aes(x=diagnosis, y=S3tomean))+
-  geom_boxplot(alpha=.05)+
-  geom_point(aes(color=bud), size=2)+ylab("mean of S3 to mean S3 per diagnosis difference")
-ggsave(paste0(root_dir,'ttest/',"S3 for each dataset to mean case or ctrl.png"),height=5,width=5)
-
-
-variance.ctrl$LR_CC = metric_score$LR_CC
-variance.ctrl2 = melt(variance.ctrl, na.rm = FALSE, value.name = "diff.to.mean.ctrl",id="LR_CC")
-variance.ctrl2 = variance.ctrl2[!is.na(variance.ctrl2$diff.to.mean.ctrl),]
-colnames(variance.ctrl2)[2] = "ctrl"
-
-ggplot(data=variance.ctrl2,aes(x=ctrl, y=(diff.to.mean.ctrl)))+
-  geom_boxplot(alpha=.05)+
-  #geom_point(aes(color=diff.to.mean.ctrl), size=0.3, 
-   #          position = position_jitterdodge(0.2))+
-  theme(axis.text.x=element_text(angle=90))
-ggsave(paste0(root_dir,'ttest/',"S3 for each ctrl diff to mean ctrl.png"),height=10,width=17)
-
-ggplot(data=variance.ctrl2,aes(x=ctrl, y=log(diff.to.mean.ctrl)))+
-  geom_boxplot(alpha=.05)+
-  #geom_point(aes(color=diff.to.mean.ctrl), size=0.3, 
-  #           position = position_jitterdodge(0.2))+
-  theme(axis.text.x=element_text(angle=90))
-ggsave(paste0(root_dir,'ttest/',"S3 for each ctrl diff to mean ctrl_log.png"),height=10,width=17)
-
-ggplot(data=variance.ctrl2,aes(x=ctrl, y=log(diff.to.mean.ctrl)))+
-  geom_violin(alpha=.05)+
-  theme(axis.text.x=element_text(angle=90))
-ggsave(paste0(root_dir,'ttest/',"S3 for each ctrl diff to mean ctrl_log.png"),height=10,width=17)
-
-old_sg_pairs = read.csv("/home/ubuntu/ligand-receptor_old2/B4/ttest/2_lig-rep_id_top_padj0.05_absNMD0.02_orderbyreceptor_jy2.csv")
-metric_score_sub = metric_score[metric_score$LR_comb%in%old_sg_pairs$ligand.receptor,]
+saveRDS(df, "/home/ubuntu/ligand-receptor-new/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
 
 
 #======================= 6. DOTPLOT VISUALIZATION OF CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE =============================
