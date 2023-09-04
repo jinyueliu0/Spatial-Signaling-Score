@@ -21,7 +21,7 @@ source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore
 source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
-#======================= 1. SHORTLIST LIGANDS AND RECEPTORS FOR ANALYSIS =============================
+#======================================== 1. SHORTLIST LIGANDS AND RECEPTORS FOR ANALYSIS ==============================================
 #---------------- Load ligand-receptor pairs from literature: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18873-z/MediaObjects/41467_2020_18873_MOESM4_ESM.xlsx ---------------
 ligand.receptor = read_excel('/home/ubuntu/41467_2020_18873_MOESM4_ESM.xlsx',sheet='literature_support')
 
@@ -124,7 +124,7 @@ write.csv(selected_pairs_sfari,file=paste0(root_dir,'sfari_ligand-receptor_pairs
 ## NOTE: all steps will saved intermediate results. Subsequent steps will directly load the saved results
 
 
-#======================= 2. GENERATE SPATIAL NETWORKS & CALCULATE PROPORTION OF INTERACTING RECEIVER CELLS =============================
+#======================================== 2. GENERATE SPATIAL NETWORKS & CALCULATE PROPORTION OF INTERACTING RECEIVER CELLS ==============================================
 for (x in c(1:length(data_name))){
   results_folder = paste0(root_dir,'panel1/',data_name[x],'/')
   if (!dir.exists(results_folder)){
@@ -327,7 +327,7 @@ ggplot(data = proportion_mean,aes(x=mean,y=celltype_pairs,color=diagnosis))+geom
 ggsave(paste0(root_dir,'proportion/',cluster_column,'_proportion_',prop_thrd,'_case_vs_ctrl_',spatial_network_name,'_20230714.png'),
        width = 9.3,height=30,units = 'in')
 
-#======================= 3. EVALUATE LARB CUTOFF ============================= 
+#======================================== 3. EVALUATE LARB CUTOFF ============================================== 
 assay='SCTpred'
 data_folders = paste0(data_dir,data_name[4],'/')
 
@@ -355,20 +355,11 @@ receiver.expr = as.matrix(expr_select[select_receptors,as.character(annot_networ
 
 ##--- edge weight in cell-cell contact graph ---
 LARB_expr = sender.expr*receiver.expr
-
-png(paste0(data_dir_wilcoxtest,assay,"_hist of log LARBexpr.png"),height=1000,width=1000)
 hist(log(LARB_expr),breaks=100)
-dev.off()
-png(paste0(data_dir_wilcoxtest,assay,"_hist of LARBexpr.png"),height=1000,width=1000)
-hist(LARB_expr,breaks=100)
-dev.off()
-png(paste0(data_dir_wilcoxtest,assay,"_hist of LARBexpr_0-10.png"),height=1000,width=1000)
-hist(log(LARB_expr),breaks=100000,xlim=c(0,10))
-dev.off()
+LARB_cutoff = exp(-5) # 2x peak of log distribution
 
-LARB_cutoff = exp(-5) # 2x peak
 
-#======================= 4. CALCULATE SPATIAL SIGNALING SCORE =============================
+#======================================== 4. CALCULATE SPATIAL SIGNALING SCORE ==============================================
 assay="SCTpred"
 cluster_column = "imputed.celltype"
 
@@ -400,7 +391,7 @@ for (x in c(1:length(data_name))){
   saveRDS(Mer,paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))#"_LARB_",LARB_cutoff,"_scale.factor_",scale.factor,
 }
 
-#======================= 5. CALCULATE CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE =============================
+#======================================== 5. CALCULATE CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE ==============================================
 # get shortlist celltype pairs
 assay='SCTpred'
 cluster_column = 'imputed.celltype'
@@ -408,8 +399,6 @@ selected_cluster_pairs = read.csv(paste0(root_dir,'proportion/selected_cluster_p
 selected_cluster_pairs = sort(selected_cluster_pairs$x)
 
 ctrl_name = meta.mfish$data_name[meta.mfish$diagnosis=="ctrl"]
-layering_ctrl = meta.mfish$data_name[meta.mfish$layering=="layered" & meta.mfish$diagnosis=="ctrl" ]
-mislayered_ctrl = meta.mfish$data_name[meta.mfish$layering=="disorganized" & meta.mfish$diagnosis=="ctrl" ]
 
 case_name = meta.mfish$data_name[meta.mfish$diagnosis=="ASD"]
 
@@ -426,6 +415,7 @@ phenotypeB = meta.mfish$data_name[ meta.mfish$diagnosis=="ASD" &
 grps = list("case_name" = case_name, 
             "phenotypeA" = phenotypeA, 
             "phenotypeB" = phenotypeB)
+
 for (group in names(grps)){
   score_all_dataset = FindDifferentialSpatialSignalingScore(case_name=get(group), 
                                                           ctrl_name=ctrl_name, selected_pairs= selected_pairs,
@@ -465,7 +455,7 @@ colnames(df[, 8:10]) <- c("95th percentile", "99th percentile", "99.9th percenti
 saveRDS(df, "/home/ubuntu/ligand-receptor-new/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
 
 
-#======================= 6. DOTPLOT VISUALIZATION OF CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE =============================
+#======================================== 6. DOTPLOT VISUALIZATION OF CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE ==============================================
 assay='SCTpred'
 cluster_column = 'imputed.celltype'
 
@@ -511,7 +501,7 @@ for (option in c("case_name", "phenotypeA", "phenotypeB")){
 }
 
 
-#======================= 7. HEATMAP VISUALIZATION OF POSITIVE-CONTROL LIGAND-RECEPTOR INTERACTIONS =============================
+#======================================== 7. HEATMAP VISUALIZATION OF POSITIVE-CONTROL LIGAND-RECEPTOR INTERACTIONS ==============================================
 ##--- ligand-receptor pairs from literature ---
 lig_rep_positive =  read.csv(file='/home/ubuntu/positive_ctrl/lig-rec-shortlist_230705_v2.txt')
 
@@ -588,7 +578,7 @@ ggsave(paste0(root_dir,"wilcoxtest/",save.id,'_',cluster_column,'_mean_ScaledSpa
        width = 7.5,height=5.6,units = 'in')
 
 
-#======================= 8. COMPARE SCALED SPATIAL SIGNALING SCORE CALCULATED WITH MEASURED AND IMPUTED EXPRESSION =============================
+#======================================== 8. COMPARE SCALED SPATIAL SIGNALING SCORE CALCULATED WITH MEASURED AND IMPUTED EXPRESSION ==============================================
 ##--- need to run spatial LR cell cell interaction on SCT assay first ---
 assay = 'SCT'
 cluster_column = 'celltype'
