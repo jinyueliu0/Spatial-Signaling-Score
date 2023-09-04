@@ -1,5 +1,4 @@
-# brnorg_manuscript
-This manuscript include 2 pipelines for brain organoid analysis
+This github contains analysis pipelines for multiplexed RNA imaging data from brain organoid tissue sections.
 
 ## 1. Spot assignment
 1. The pipeline to assignment RNA spots into cells using binary search algorithm
