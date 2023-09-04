@@ -1,6 +1,5 @@
-# The main script of spatial ligand-receptor interaction
-gc()
-# load the required library
+# The main script for quantifying spatial ligand-receptor interaction
+# load libraries 
 library(patchwork)#1.1.1
 library(Rmisc)#1.5
 library(reticulate)#1.22
@@ -13,7 +12,7 @@ library(ggplot2)
 library(readxl)
 library(quantmod)
 
-#load our own function
+# load our own functions
 source("/home/ubuntu/SpatialSignalingScore/DistToDataframe.R")
 source("/home/ubuntu/SpatialSignalingScore/AnalysisSpatialNetworks.R")
 source("/home/ubuntu/SpatialSignalingScore/CalculateSpatialSignalingScore.R")
@@ -22,45 +21,38 @@ source("/home/ubuntu/SpatialSignalingScore/FindDifferentialSpatialSignalingScore
 source("/home/ubuntu/SpatialSignalingScore/VisualizeS3Dotplot.R")
 source("/home/ubuntu/SpatialSignalingScore/LoadAllMetrics.R")
 
-#=======================do for first time=============================
-#----------------select LR exist in scRNAseq panel---------------
-scrnaP <- readRDS("/home/ubuntu/scrnaP.rds")
-scrnaN <- readRDS("/home/ubuntu/scrnaN.rds")
-rm(scrnaN2)
-rm(scrnaP2)
-gc()
-scrna<-merge(scrnaN,y = scrnaP)
-
-# load ligan-receptor pairs from literature 
-# Address: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18873-z/MediaObjects/41467_2020_18873_MOESM4_ESM.xlsx
+#======================= 1. SHORTLIST LIGANDS AND RECEPTORS FOR ANALYSIS =============================
+#---------------- Load ligand-receptor pairs from literature: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18873-z/MediaObjects/41467_2020_18873_MOESM4_ESM.xlsx
 ligend.receptor = read_excel('/home/ubuntu/41467_2020_18873_MOESM4_ESM.xlsx',sheet='literature_support')
 
-# select the ligand-receptor pairs exsite in scRNAseq panel
-selected_pairs = data.frame(ligend = character(length=0L),receptor=character(length=0L))
-for (i in 1:nrow(ligend.receptor)){
-  if (ligend.receptor[i,"Ligand gene symbol"] %in% rownames(scrna@assays[["SCT"]])){
-    if (ligend.receptor[i,"Receptor gene symbol"] %in% rownames(scrna@assays[["SCT"]])){
-      temp = cbind(as.character(ligend.receptor[i,"Ligand gene symbol"]),
-                   as.character(ligend.receptor[i,"Receptor gene symbol"]),
-                   as.character(ligend.receptor[i,"Ligand location"]))
+#---------------- Select ligands and receptors that exist in scRNAseq panel---------------
+scrnaP <- readRDS("/home/ubuntu/scrnaP.rds")
+scrnaN <- readRDS("/home/ubuntu/scrnaN.rds")
+scrna<-merge(scrnaN,y = scrnaP)
+selected_pairs = data.frame(ligand = character(length=0L),receptor=character(length=0L))
+for (i in 1:nrow(ligand.receptor)){
+  if (ligand.receptor[i,"Ligand gene symbol"] %in% rownames(scrna@assays[["SCT"]])){
+    if (ligand.receptor[i,"Receptor gene symbol"] %in% rownames(scrna@assays[["SCT"]])){
+      temp = cbind(as.character(ligand.receptor[i,"Ligand gene symbol"]),
+                   as.character(ligand.receptor[i,"Receptor gene symbol"]),
+                   as.character(ligand.receptor[i,"Ligand location"]))
       colnames(temp) = c('ligand','receptor','ligand.location')
       selected_pairs=rbind(selected_pairs,temp)
     }}}
 write.csv(selected_pairs,file='/home/ubuntu/ligand-receptor-new/selected_ligand-receptor_pairs_latest2020_20230714.txt')
 
-#----------------filtering low expressed Ligand and receptor in scRNAseq---------------
+#---------------- Filter out ligands and receptors that are lowly expressed in scRNAseq---------------
 lig.rec = unique(c(as.character(selected_pairs$ligand),as.character(selected_pairs$receptor)))
+
 # get highest mean expression per cell identity across all cell identities 
 best.avg = data.frame(row.names=lig.rec)
 avg.scRNAseq <- AverageExpression(scrna, features=lig.rec, assays="SCT",slot='counts',group.by = "celltype",verbose =F)
 best.avg$scRNAseq <- apply(avg.scRNAseq$SCT,1,max)
-png(paste0(root_dir,assay,"_hist log best avg expression scrnaseq sct_bin60.png"),height=1000,width=1000)
 p<-hist(log(best.avg$scRNAseq),breaks=60)
-dev.off()
 p$breaks[findValleys(p$density, thresh=0)] #-2.4
 
-lig.rec.good = lig.rec[(best.avg$scRNAseq)>exp(-2.4)]#threshold at the valley of bimodel distribution
-selected_pairs2= data.frame(ligend = character(length=0L),receptor=character(length=0L))
+lig.rec.good = lig.rec[(best.avg$scRNAseq)>exp(-2.4)] # threshold selected is at the valley of the bimodel distribution
+selected_pairs2= data.frame(ligand = character(length=0L),receptor=character(length=0L))
 for (i in 1:nrow(selected_pairs)){
   if (selected_pairs[i,"ligand"] %in% lig.rec.good){
     if (selected_pairs[i,"receptor"] %in% lig.rec.good){
@@ -74,35 +66,33 @@ selected_pairs = selected_pairs2
 selected_pairs$LR_comb = paste0(as.character(selected_pairs$ligand),'--',as.character(selected_pairs$receptor))
 write.csv(selected_pairs,file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
 
-#-----------------------------initialze all paremeters and path, must run every time-------------------------------
+#---------------- Initialze all paremeters and paths -------------------------------
 meta.mfish <- read.csv("/home/ubuntu/metadata_mfish.csv", header = T)
-#all dataset names in this library
 data_name = meta.mfish$data_name
-#subset dataset name by diagnosis
 ctrl_name = meta.mfish$data_name[meta.mfish$diagnosis=="ctrl"]
 case_name = meta.mfish$data_name[meta.mfish$diagnosis=="ASD"]
 
-#choose assay 'SCT': measured expression,'SCTpred': imputed expression, all use 'counts' slot
+##--- choose assay 'SCT': measured expression,'SCTpred': imputed expression. Both use 'counts' slot ---
 assay = 'SCTpred'
 
-#choose method of Spatial Signaling Score 1:demoninator being # of interacted receiver cells,
-#                                         2:demoninator being # of all receiver cells,
+##--- choose method of Spatial Signaling Score 1:demoninator being # of interacted receiver cells,
+##                                             2:demoninator being # of all receiver cells,
 save.id = 2 # default is 2
 
-# directory of results for all dataset
+##--- directory of results for all dataset ---
 root_dir = '/home/ubuntu/differentialS3/'
 data_dir = '/home/ubuntu/differentialS3/panel1/'
 results_folder = '/home/ubuntu/differentialS3/results/'
 
-# directory of results for wilcoxon test
+##--- directory of results for wilcoxon test ---
 data_dir_wilcoxtest = '/home/ubuntu/differentialS3/wilcoxtest/'
 
-##--- choose the clusters to be processed ---
-# culstering labels from imputed expression: 'imputed.celltype'
-# de novo clustering labels: 'celltype'
+##--- choose the clusters to be processed --- 
+# labels from imputed expression: 'imputed.celltype'
+# labels from measured expression: 'celltype'
 cluster_column = "imputed.celltype"
 
-##--- choose the spatial network, 'SN_2median':physical distance < 2*median are connected ----
+##--- choose the spatial network, 'SN_2median':physical distance < 2*median are connected 
 ##                                'SN_touched':two cells are touched, juxtacrine signalling 
 spatial_network_name = 'SN_touched'
 
@@ -112,25 +102,25 @@ prop_thrd = 0.2
 ##--- load the SFARI genes list ---
 sfari.gene = read.csv("/home/ubuntu/SFARI-Gene_genes_01-23-2023release_03-02-2023export.csv")
 
-#format of selected ligand-receptor pairs
+##--- Format of selected ligand-receptor pairs ---
 #   "ligand"  "receptor"  "ligand.location" "LR_comb" 
 # 1 ...
 # 2 ...
 # ...
 
-#load selected ligand-receptor pairs 
+# load selected ligand-receptor pairs 
 LRname = "_exp-5_intersect" 
 selected_pairs = read.csv(file=paste0(root_dir,'selected_ligand-receptor_pairs_threshold_valley_20230714.txt'))
 selected_pairs = selected_pairs[,-1]
 selected_pairs$LR_comb = paste0(selected_pairs$ligand,'--',selected_pairs$receptor)
 
 
-#-----------------------------note---------------
-##all steps will saved intermediate results
-##once run the steps for the first time, steps behind will directly load the saved results
-#-----------------------------check lig-rep in sfari--------------------
+#---------------- Note ---------------
+## all steps will saved intermediate results
+## once run the steps for the first time, steps behind will directly load the saved results
+
+#---------------- Subset ligand-receptor pairs for which ligand and/or receptor are SFARI genes--------------------
 selected_pairs_sfari = NULL
-# subset lig-rep pairs of which ligand and/or receptor in SFARI genes 
 for (i in 1:nrow(selected_pairs)){
   if ( selected_pairs$ligand[i] %in% sfari.gene$gene.symbol | selected_pairs$receptor[i] %in% sfari.gene$gene.symbol){
         selected_pairs_sfari=rbind(selected_pairs_sfari,selected_pairs[i,])
@@ -138,10 +128,12 @@ for (i in 1:nrow(selected_pairs)){
 }
 write.csv(selected_pairs_sfari,file=paste0(root_dir,'sfari_ligand-receptor_pairs_20230714.txt'))
 
-#-----------------------------QC:mean expression comparison between imputed and measured MerFISH dataset----------------
+
+#======================= 2. COMPARE IMPUTED AND MEASURED EXPRESSION PER MERFISH DATASET =============================
 mean.exprs = data.frame()
 mean.exprs.org = data.frame() 
 scale.factor = 1000
+
 for (x in c(1:length(data_name))){
   print(meta.mfish$data_name[[x]])
   #------------------------load merfish data------
@@ -151,7 +143,6 @@ for (x in c(1:length(data_name))){
   cell_id = substr(cell_id,7+nchar(data_name[x]),16+nchar(data_name[x]))#*2-12
   Idents(Mer) = cell_id
   Mer<-RenameCells(Mer, new.names =as.character(Idents(Mer)))  
-  # create location .txt
   loc = data.frame(row.names = Idents(Mer))
   
   loc$X = Mer$X
@@ -168,7 +159,8 @@ for (x in c(1:length(data_name))){
   location_save$imputed.celltype = Mer$imputed.celltype
   
   write.csv(location_save,paste0(root_dir,"cell_location/",data_name[x],'-cell_location.txt'))
-  #chech the mean expression per cell per sample
+  
+  # check the mean expression per cell per sample
   gene.list = intersect(rownames(Mer@assays$SCT),rownames(Mer@assays$SCTpred))
   count<-Mer@assays$SCTpred@data[gene.list,]
   temp = data.frame(row.names = gene.list)
@@ -211,15 +203,12 @@ ggsave(paste0(results_folder, "/Org-Normalized-mean-exprs-measured-vs-imputed-al
 ggplot(data=mean.exprs.org,aes(x=(mean.measured),y=(mean.imputed),color=diagnosis))+geom_point()
 ggsave(paste0(results_folder, "/Org-Normalized-mean-exprs-measured-vs-imputed-all-case-vs-ctrl.png"),height=10,width=15)
 
-
-#-----------------------------generate spatial network, calculate proportion of interacting receiver cells---------------
+#======================= 3. GENERATE SPATIAL NETWORKS =============================
 for (x in c(1:length(data_name))){
   results_folder = paste0(root_dir,'panel1/',data_name[x],'/')
   if (!dir.exists(results_folder)){
     dir.create(results_folder)
   }
-  # load single merfish dataset
-  #------------------------load merfish data------
   Mer <- readRDS(paste0("/home/ubuntu/label transfer/dataset/",meta.mfish$data_name[[x]],"_imputed_18k_genes_-SCT-anchor-SCT.rds"))
   gene.list = unique(c(rownames(Mer@assays$SCT),selected_pairs$ligand,selected_pairs$receptor))
   gene.list = gene.list[gene.list %in% rownames(Mer)]
@@ -237,7 +226,6 @@ for (x in c(1:length(data_name))){
   width = actual_width/1000 
   size = width/100
   
-  # generate spatial network 
   if (spatial_network_name == 'SN_touched'){
     # cell-cell contact network/graph generated on python, directly load here
     annot_network = read.csv(paste0('/home/ubuntu/',meta.mfish$data_name[[x]],'/touched_cell_networks.csv'))
@@ -250,8 +238,8 @@ for (x in c(1:length(data_name))){
     print(paste0(meta.mfish$data_name[[x]], ":median of cell cell distance is ", median(annot_network$distance)))
     
     Mer@graphs[[spatial_network_name]] = list(name = spatial_network_name, method = 'touched',networkDT = annot_network)
-  }else if (  spatial_network_name == 'SN_2median'){
-    
+  
+  } else if (  spatial_network_name == 'SN_2median'){ 
     #find median of nearest neighbor
     nn_spatial <- dbscan::kNN(loc , k=1)
     median_neighbors = median(nn_spatial[["dist"]])
@@ -261,95 +249,8 @@ for (x in c(1:length(data_name))){
                                     name = spatial_network_name,full_network = FALSE)
   }
   
-  # visualize the cellgroups and edges on tissue map
-  if(!dir.exists(paste0(results_folder,'2_spatial_network/'))){
-    dir.create(paste0(results_folder,'2_spatial_network/'))
-  }
-  idents = Idents(Mer)
-  Idents(Mer) <- Mer$imputed.celltype
-  
-  selected_clusters = unique(Mer$imputed.celltype)
-  
-  cells.select1 <- WhichCells(Mer, idents =c(selected_clusters[1]))
-  mer.loc.select1 <- mer.loc[row.names(mer.loc) %in% cells.select1, ]
 
-  cells.select2 <- WhichCells(Mer, idents =c(selected_clusters[2]))
-  mer.loc.select2 <- mer.loc[row.names(mer.loc) %in% cells.select2, ]
-
-  cells.select3 <- WhichCells(Mer, idents =c(selected_clusters[3]))
-  mer.loc.select3 <- mer.loc[row.names(mer.loc) %in% cells.select3, ]
-
-  cells.select4 <- WhichCells(Mer, idents =c(selected_clusters[4]))
-  mer.loc.select4 <- mer.loc[row.names(mer.loc) %in% cells.select4, ]
-
-  cells.select5 <- WhichCells(Mer, idents =c(selected_clusters[5]))
-  mer.loc.select5 <- mer.loc[row.names(mer.loc) %in% cells.select5, ]
-
-  cells.select6 <- WhichCells(Mer, idents =c(selected_clusters[6]))
-  mer.loc.select6 <- mer.loc[row.names(mer.loc) %in% cells.select6, ]
-
-  cells.select7 <- WhichCells(Mer, idents =c(selected_clusters[7]))
-  mer.loc.select7 <- mer.loc[row.names(mer.loc) %in% cells.select7, ]
-
-  cells.select8 <- WhichCells(Mer, idents =c(selected_clusters[8]))
-  mer.loc.select8 <- mer.loc[row.names(mer.loc) %in% cells.select8, ]
-  if (length(selected_clusters)>=9){
-    cells.select9 <- WhichCells(Mer, idents =c(selected_clusters[9]))
-    mer.loc.select9 <- mer.loc[row.names(mer.loc) %in% cells.select9, ]
-  }
-  if (length(selected_clusters)>=10){
-    cells.select10 <- WhichCells(Mer, idents =c(selected_clusters[10]))
-    mer.loc.select10 <- mer.loc[row.names(mer.loc) %in% cells.select10, ]
-  }
-  if (length(selected_clusters)>=11){
-    cells.select11 <- WhichCells(Mer, idents =c(selected_clusters[11]))
-    mer.loc.select11 <- mer.loc[row.names(mer.loc) %in% cells.select11, ]
-  }
-  if (length(selected_clusters)>=12){
-    cells.select12 <- WhichCells(Mer, idents =c(selected_clusters[12]))
-    mer.loc.select12 <- mer.loc[row.names(mer.loc) %in% cells.select12, ]
-  }
-  if (length(selected_clusters)>=13){
-    cells.select13 <- WhichCells(Mer, idents =c(selected_clusters[13]))
-    mer.loc.select13 <- mer.loc[row.names(mer.loc) %in% cells.select13, ]
-  }
-  if (length(selected_clusters)>=14){
-    cells.select14 <- WhichCells(Mer, idents =c(selected_clusters[14]))
-    mer.loc.select14 <- mer.loc[row.names(mer.loc) %in% cells.select14, ]
-  }
-  if (length(selected_clusters)>=15){
-    cells.select15 <- WhichCells(Mer, idents =c(selected_clusters[15]))
-    mer.loc.select15 <- mer.loc[row.names(mer.loc) %in% cells.select15, ]
-  }
-  if (length(selected_clusters)==16){
-    cells.select16 <- WhichCells(Mer, idents =c(selected_clusters[16]))
-    mer.loc.select16 <- mer.loc[row.names(mer.loc) %in% cells.select16, ]
-  }else mer.loc.select16=c()
-  
-  Idents(Mer) <- idents
-  p<-ggplot(data=mer.loc, aes(x = X, y = Y)) +  DarkTheme() + geom_point(colour = 'grey', size = size)+
-    geom_point(data = mer.loc.select1, color = "orange", size = size) +
-    geom_point(data = mer.loc.select2, color = "white", size = size) +
-    geom_point(data = mer.loc.select3, color = "blue", size = size) +
-    geom_point(data = mer.loc.select4, color = "magenta", size = size) +
-    geom_point(data = mer.loc.select5, color = "springgreen", size = size)+
-    geom_point(data = mer.loc.select6, color = "darkgreen", size = size) +
-    geom_point(data = mer.loc.select7, color = "purple", size = size) +
-    geom_point(data = mer.loc.select8, color = "yellow", size = size) +
-    geom_point(data = mer.loc.select9, color = "red", size = size)
-    if (length(selected_clusters)>=10)p<-p+ geom_point(data = mer.loc.select10, color = "lightgreen", size = size)
-    if (length(selected_clusters)>=11)p<-p+ geom_point(data = mer.loc.select11, color = "bisque", size = size)
-    if (length(selected_clusters)>=12)p<-p+ geom_point(data = mer.loc.select12, color = "coral", size = size)
-    if (length(selected_clusters)>=13)p<-p+ geom_point(data = mer.loc.select13, color = "cyan", size = size)
-    if (length(selected_clusters)>=14)p<-p+ geom_point(data = mer.loc.select14, color = "brown", size = size)
-    if (length(selected_clusters)>=15)p<-p+ geom_point(data = mer.loc.select15, color = "coral4", size = size)
-    if (length(selected_clusters)>=16)p<-p+ geom_point(data = mer.loc.select16, color = "cyan4", size = size)
-  p<-p+geom_segment(data = Mer@graphs[[spatial_network_name]][["networkDT"]],
-                 aes(x = sdimx_begin, y = sdimy_begin, xend = sdimx_end,yend = sdimy_end),
-                 color='cyan', linewidth = 0.1,alpha = 1)
-  ggsave(paste0(results_folder,'2_spatial_network/Networks_',spatial_network_name,'_',cluster_column,'.png'),width = width,height=height,units = 'cm')
-
-  #-----------------------------calculate proportion of interacting receiver cell #-----------
+#======================= 4. CALCULATE PROPORTION OF INTERACTING RECEIVER CELLS =============================
   # we did for 3 kinds of clusters
   # select the celltypes we are interested
   # proportion save under: Mer@graphs[[spatial_network_name]][['proportion']][[cluster_column]]
