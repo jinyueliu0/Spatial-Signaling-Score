@@ -3,9 +3,9 @@
 # output: dotplot of normalized spatial signaling scores
 
 VisualizeS3Dotplot<-function(metric_score,
-                   size="p.value", # representation of the dot size, "p.value" or "p.adjust"
-                   diff="mean_diff_normalized",
-                   color="mean_diff", # representation of the dot color,"mean_diff", or "normalized_mean_diff"
+                   size="p.adjust", # representation of the dot size, "p.value" or "p.adjust"
+                   diff="differential_S3_normalized",
+                   color="differential_S3_normalized", # representation of the dot color,"differential_S3", or "differential_S3_normalized"
                    mean_lig = NULL, # mean_lig expression for sender cells
                    mean_rec = NULL, # mean_receptor expression for receiver cells
                    meanlig_thr = NULL, # threshold for mean_lig
@@ -15,8 +15,8 @@ VisualizeS3Dotplot<-function(metric_score,
                    thr.diff = NULL, #threshold for mean difference of normalized mean difference, depend on the color
                    thr.padjust = NULL, # threshold for p.adjust
                    orderby = 'p.value', # order the top significant differential interaction score by
-                   top_num_per_pair = 1000, #choose the top pairs per celltype pais to visualize
-                   cluster_on = "mean_diff", # clustering col or row by, follow size or color metircs
+                   top_num_per_pair = 1000, #choose the top pairs per cell identity pais to visualize
+                   cluster_on = "differential_S3_normalized", # clustering col or row by, follow size or color metircs
                    max_diff=NULL, # maximum of color scale
                    results_folder = NULL, 
                    cluster_column=NULL, # 
@@ -28,7 +28,6 @@ VisualizeS3Dotplot<-function(metric_score,
                    p.circle = NULL, # the green circle determined thresold of P.value or P.adjust
                    save.id=NULL, # method 
                    highlight = NULL, # list of ligand-receptor pairs text with red color highlight
-                   thr.padjust.BH = NULL, # threshold for p.adjust.BH
                    top_num_all= NULL, #choose the top pairs for all interaction scores to visualize
                    clustering=c("both","col","row","none"), # choose if clustering col or row
                    cluster_order_row = NULL, # given the order of row
@@ -45,14 +44,12 @@ VisualizeS3Dotplot<-function(metric_score,
   if (!is.null(selected_clusters_pairs))   metric_score = metric_score[metric_score$LR_cell_comb %in% selected_clusters_pairs$sender.receiver,]
   
   if (is.null(thr.padjust)) thr.padjust=1.1
-  if (is.null(thr.padjust.BH)) thr.padjust.BH=1.1
   if (is.null(thr.pvalue)) thr.pvalue=1.1
   if (is.null(thr.diff)) thr.diff=-0.1
   if (filtering){#appying filtering
     selected = metric_score[metric_score$p.value<thr.pvalue&
                               abs(metric_score[[diff]])>thr.diff&
-                              metric_score$p.adjust<thr.padjust&
-                              metric_score$p.adjust.BH<thr.padjust.BH,]
+                              metric_score$p.adjust<thr.padjust]
   
   if (!is.null(meanlig_thr) & !is.null(mean_lig) )  {
     mean_lig = mean_lig[mean_lig$mean_all>meanlig_thr,]
@@ -64,18 +61,16 @@ VisualizeS3Dotplot<-function(metric_score,
     
   }
   }
-  if (is.null(orderby)|(orderby!='p.value'& orderby!='p.adjust'&orderby!='p.adjust.BH'&orderby!=color)){
+  if (is.null(orderby)|(orderby!='p.value'& orderby!='p.adjust'&orderby!=color)){
     orderby='p.value'
     print("metrics order by p.value!")
   }
-  selected$abs_mean_diff = abs(selected[[color]])
+  selected$abs_differential_S3_normalized = abs(selected[[color]])
   if (orderby=='p.value'){
     setorder(selected,p.value)
   }else if (orderby=='p.adjust') {
     setorder(selected,p.adjust)
-  }else if (orderby=='p.adjust.BH') {
-    setorder(selected,p.adjust.BH)
-  }else if (orderby==color)setorder(selected,-abs_mean_diff)
+  }else if (orderby==color)setorder(selected,-abs_differential_S3_normalized)
   
   if (!is.null(top_num_per_pair)){
     if (!is.integer(top_num_per_pair) |top_num_per_pair<=0) {
@@ -83,8 +78,8 @@ VisualizeS3Dotplot<-function(metric_score,
       top_num_per_pair = 3L
       }
     metric_score_temp = NULL
-    for (celltype_pair in unique(selected$LR_cell_comb)){
-      metric_score_select = selected[selected$LR_cell_comb %in% celltype_pair,]
+    for (cell_identity_pair in unique(selected$LR_cell_comb)){
+      metric_score_select = selected[selected$LR_cell_comb %in% cell_identity_pair,]
       if (nrow(metric_score_select)>top_num_per_pair) metric_score_select = metric_score_select[1:top_num_per_pair,]
       metric_score_temp = rbind(metric_score_temp,metric_score_select)
     }
@@ -93,7 +88,7 @@ VisualizeS3Dotplot<-function(metric_score,
   }
   if (!is.null(top_num_all)) {
     selected = selected[1:top_num_all,]
-    thr.diff = min(selected$abs_mean_diff)-0.00000000001
+    thr.diff = min(selected$abs_differential_S3_normalized)-0.00000000001
   }
 
   print(paste0("There are top ", nrow(selected), " values to show"))
@@ -105,12 +100,12 @@ VisualizeS3Dotplot<-function(metric_score,
                                                   metric_score$LR_cell_comb %in% top_LR_cell_ints,])
  
 
-  if (color == 'mean_diff'){
+  if (color == 'differential_S3'){
   saved_color = "meandiff"
-  data.table::setorder(selDT, mean_diff)
+  data.table::setorder(selDT, differential_S3)
   }else {
-    saved_color = "NMD"
-    data.table::setorder(selDT, mean_diff_normalized)
+    saved_color = "differential_S3_normalized"
+    data.table::setorder(selDT, differential_S3_normalized)
 }
   
   dxy = density(selDT[[color]])
@@ -181,7 +176,7 @@ VisualizeS3Dotplot<-function(metric_score,
   max = max(selDT[[color]])
   min = min(selDT[[color]])
 
-  if(cluster_on == "mean_diff") {color_label = "Mean difference"
+  if(cluster_on == "differential_S3") {color_label = "Differential S3"
   }else color_label = "Differential S3\n(normalized)"
  
   pl = ggplot()+geom_point(data = selDT, aes_string(x = "LR_comb",y = "LR_cell_comb", size = size, color = color))+
@@ -189,7 +184,7 @@ VisualizeS3Dotplot<-function(metric_score,
     scale_fill_gradientn(colours = c("darkblue", "blue", "white", "red", "darkred"),values=rescale(c(min,0,max)),
                          limits=c(min,max))+scale_size_continuous(range = c(5, 0.5),breaks=c(0.01,0.05,0.1,0.2,0.5,0.99)) +
     scale_color_gradientn(colours = c("darkblue", "blue", "white", "red", "darkred"),values=rescale(c(min,0,max)),
-                          limits=c(min,max))+labs(x = "celltype-celltype", y = "ligand-receptor")+
+                          limits=c(min,max))+labs(x = "cell_identity-cell_identity", y = "ligand-receptor")+
     geom_point(data = selDT_circle, aes_string(x = "LR_comb",y = "LR_cell_comb"),size = dotsize,shape=1,color='green', stroke = 1.5)+
     annotate(geom = "text", x=c(0), y = -4., label = c('receptor'), size = fontsize*1.2, angle=90,hjust = 0,fontface="bold")+
     annotate(geom = "text", x=c(0), y = -4.6, label = c('ligand'), size = fontsize*1.2, angle=90,hjust = 1,fontface="bold")+
@@ -210,27 +205,23 @@ VisualizeS3Dotplot<-function(metric_score,
     theme(legend.text = element_text(size=18) ,legend.title = element_text(size=20), legend.box.spacing = unit(30, "pt"))
   
   thr.diff = round(thr.diff, 4)
-  if (diff == "mean_diff_normalized"){
-    diff2 = "NMD"
-  }
-
 
   if(!is.null(results_folder)) {
     if (orderby == 'p.value'){
     ggsave(paste0(results_folder,save.id,sfari ,'_',cluster_column,'_top',top_num_all,'_p.value',thr.pvalue,
-                  '_abs',diff2, thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'),
+                  '_abs',diff, thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'),
            width=min(length(top_LR_ints)/4+w.adjust,100),height=min(length(top_LR_cell_ints)/4+h.adjust,49),units = 'in',limitsize = FALSE, dpi = 600)
-    }else if (orderby == 'p.adjust'|orderby == 'mean_diff_normalized'){
+    }else if (orderby == 'p.adjust'|orderby == 'differential_S3_normalized'){
       ggsave(paste0(results_folder,save.id,sfari ,'_',cluster_column,'_top',top_num_all,'_p.adj',thr.padjust,
-                    '_abs',diff2, thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'),
+                    '_abs',diff, thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'),
              width=min(length(top_LR_ints)/4+w.adjust,100),height=min(length(top_LR_cell_ints)/4+h.adjust,49),units = 'in',limitsize = FALSE, dpi = 600)
     }else if (orderby == 'p.adjust.BH'){
-      ggsave(paste0(results_folder,save.id,sfari ,'_',cluster_column,'_top',top_num_all,'_p.adjBH',thr.padjust.BH,
-                    '_abs',diff2, thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'),
+      ggsave(paste0(results_folder,save.id,sfari ,'_',cluster_column,'_top',top_num_all,
+                    '_abs',diff, thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'),
              width=min(length(top_LR_ints)/4+w.adjust,100),height=min(length(top_LR_cell_ints)/4+h.adjust,49),units = 'in',limitsize = FALSE, dpi = 600)
     }
     print(paste0("already save the plot into ", results_folder))
-    print(paste0(save.id,sfari ,'_',cluster_column,'_top',top_num_all,'_p.adjBH',thr.padjust.BH,
+    print(paste0(save.id,sfari ,'_',cluster_column,'_top',top_num_all,
            '_abs',diff,thr.diff,'_',spatial_network_name,'_',assay,saving_name,'.png'))
   }
   x.text
