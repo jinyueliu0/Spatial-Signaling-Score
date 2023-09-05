@@ -24,7 +24,8 @@ import tifffile
 
 Image.MAX_IMAGE_PIXELS = 1000000000 
 
-#EDT function from Nigel
+# EDT function written by Nigel Chou
+# --------------------------------------------------
 def expand_image(img:np.ndarray, pad:int, dtype = bool):
     """
     add zero-padding of <pad> pixels to an image
@@ -49,15 +50,16 @@ def expand_boundaries(label_image:np.ndarray,
     
     # initialize the 2 (image-sized) arrays for updating
     # --------------------------------------------------
-    
     expanded_array_shape = np.array(label_image.shape) + 2 * pad
 
-    # array storing smallest distances to any cell (to be updated as we process more cells)
+    # Store smallest distances to any cell in array (to be updated as we process more cells)
+    # --------------------------------------------------
     min_distance_sofar =  np.full(expanded_array_shape, 
                                   distance_upper_limit, 
                                   dtype = np.float64)
 
-    # array storing region labels (to be updated as we process more cells)
+    # Store region labels in array (to be updated as we process more cells)
+    # --------------------------------------------------
     labels_sofar =  np.zeros(expanded_array_shape, dtype = np.uint32)
 
     if verbose:
@@ -78,8 +80,7 @@ def expand_boundaries(label_image:np.ndarray,
     for region_num, region in enumerate(regionprops(label_image)):
         
         # expand the cropped region
-        # -------------------------
-
+        # --------------------------------------------------
         minr, minc, maxr, maxc = region.bbox
         y0, x0 = region.centroid
         cell_location.at[index,"Y"] = y0
@@ -95,11 +96,11 @@ def expand_boundaries(label_image:np.ndarray,
         expanded_crop = expand_image(crop, pad, dtype = bool)
             
         # euclidean distance transform
-        # ----------------------------
-
+        # --------------------------------------------------
         edt_crop = ndimage.distance_transform_edt(~expanded_crop)
         
-        # only need to do this if there are overlaps
+        # Resolve overlaps
+        # --------------------------------------------------
         if edt_on_inside:
             edt_crop -= ndimage.distance_transform_edt(expanded_crop)
             
@@ -112,7 +113,7 @@ def expand_boundaries(label_image:np.ndarray,
                   f"Crop region: {minr, minc, maxr, maxc}\n")
         
         # update labels and minimum distances
-        # -----------------------------------
+        # --------------------------------------------------
         
         min_distance_crop = min_distance_sofar[minr:maxr, minc:maxc]
         labels_crop = labels_sofar[minr:maxr, minc:maxc]
@@ -182,7 +183,7 @@ for file_path in dir_files:
             dapi_overlap[...,1] = dapi/np.max(dapi)/2
             dapi_overlap[...,2] = dapi/np.max(dapi)/2
                 
-            #plot RNA spots
+            # plot RNA spots
             print("plot RNA spots into dapi and seg mask...")
             for gene in gene_coords.keys():
                 y_coords = np.array(gene_coords[gene][:,1]).astype(np.int64)
@@ -206,12 +207,12 @@ for file_path in dir_files:
                         store_crops = False,
                         verbose = False,
                     )
-            #plot minimum distances         
+            # plot minimum distances         
             fig, ax = plt.subplots(figsize=(min_distance_sofar.shape[1]/1000, min_distance_sofar.shape[0]/1000))
             ax.imshow(min_distance_sofar, cmap = "viridis")
             plt.savefig(dir_path +'/'+file_path+'/min_distance_sofar.png',dpi=300)
            
-            #plot labels  
+            # plot labels  
             tifffile.imsave(dir_path +'/'+file_path +'/labels_sofar.tiff',labels_sofar)   
             
             #save cell_locations
@@ -279,7 +280,7 @@ for file_path in dir_files:
                 un_assigned = np.where(labels_sofar[y_coords,x_coords]==0)[0]
                 near_assigned = np.setdiff1d(all_assigned, directly_assigned)
 
-                #filter spots
+                # filter spots
                 if filter_spots_unseg_cell:
                     directly_assigned = np.setdiff1d(directly_assigned, filtered)
                     all_assigned = np.setdiff1d(all_assigned, filtered)
