@@ -160,7 +160,7 @@ for (x in c(1:length(data_name))){
     Mer@graphs[[spatial_network_name]] = list(name = spatial_network_name, method = 'touched',networkDT = annot_network)
   
   } else if (  spatial_network_name == 'SN_2median'){ 
-    #find median of nearest neighbor
+    # find median of nearest neighbor
     nn_spatial <- dbscan::kNN(loc , k=1)
     median_neighbors = median(nn_spatial[["dist"]])
     print(paste0(data_name[dataset],': median of nearest neighbor is ',median_neighbors))
@@ -183,7 +183,7 @@ for (x in c(1:length(data_name))){
   saveRDS(Mer,paste0(results_folder,"Seurat_object_",spatial_network_name,".rds"))
 }
 
-##--- Filter proportion of interacting receiver cells ---
+#---------------- Filter proportion of interacting receiver cells ---------------- 
 ##--- Load proportion for all datasets ----
 cluster_column = 'imputed.cell_identity' 
 proportion_all = NULL
@@ -244,15 +244,15 @@ for (i in seq(1,nrow(combn_DT))){
   if (length(proportion_mean[proportion_mean$LR_cell_comb %in% combn_DT$LR_cell_comb_2[i],"mean_ctrl"]!=0)){
     combn_DT$proportion_2[i]  = proportion_mean[proportion_mean$LR_cell_comb %in% combn_DT$LR_cell_comb_2[i],"mean_ctrl"]
   }
-  combn_DT$proportion[i] = max(combn_DT$proportion_1[i],combn_DT$proportion_2[i])
-  
+  combn_DT$proportion[i] = max(combn_DT$proportion_1[i],combn_DT$proportion_2[i]) 
 }
 proportion_hetero_all = combn_DT[!is.na(combn_DT$proportion_1),]
 write.csv(proportion_hetero_all,paste0(root_dir,'proportion/proportion_mean_hetero_',cluster_column,'_',spatial_network_name,'.csv'))
-# apply threshold for heterotypic cell identity pairs: find the maximum proportion in either direction > threshold
+
+##--- apply threshold for heterotypic cell identity pairs: find the maximum proportion in either direction > threshold ---
 proportion_hetero_filtered = proportion_hetero_all[proportion_hetero_all$proportion>prop_thrd,]
 
-# all the cell identity pairs after applying filtering
+##--- all the cell identity pairs after applying filtering ---
 selected_cluster_pairs = c(proportion_hetero_filtered$LR_cell_comb_1,proportion_hetero_filtered$LR_cell_comb_2,rownames(proportion_homo_filtered))
 write.csv(selected_cluster_pairs,paste0(root_dir,'proportion/selected_cluster_pairs_proportion_',prop_thrd,'_',cluster_column,'_',spatial_network_name,'.csv'),col.names = NA, row.names = FALSE)
 
@@ -260,7 +260,7 @@ write.csv(selected_cluster_pairs,paste0(root_dir,'proportion/selected_cluster_pa
 ##--- load cell identity pairs after applying filtering ---
 selected_cluster_pairs = read.csv(paste0(root_dir,'proportion/selected_cluster_pairs_proportion_0.2_',cluster_column,'_',spatial_network_name,'.csv'))
 selected_cluster_pairs = sort(selected_cluster_pairs$x)
-##--- load proportion for all cell identity pairs and all dataset ---
+##--- load proportion for all cell identity pairs and all datasets ---
 proportion_all = read.csv(paste0(root_dir,'proportion/proportion_all_',cluster_column,'_',spatial_network_name,'.csv'))
 selDT = as.data.table(proportion_all)
 selDT_d = data.table::dcast.data.table(selDT, data~LR_cell_comb, value.var = 'proportion', fill = 0)
@@ -271,7 +271,7 @@ selDT_d = as.matrix(selDT_d)
 rownames(selDT_d) = rownames
 selDT_g = selDT_d[dataname,]
 
-##--- do wilcoxon test on proportions to identify cell_identity pairs with significant difference between case and control, p.value<0.05 ---
+##--- do wilcoxon test on proportions to identify cell identity pairs with significant difference between case and control, p.value<0.05 ---
 sign_cluster_pairs = NULL
 for (col in 1:ncol(selDT_g)) {
   ttest=t.test(selDT_g[ctrl_name,col],selDT_g[case_name,col],na.action=na.omit)
@@ -280,7 +280,7 @@ for (col in 1:ncol(selDT_g)) {
 }
 sign_cluster_pairs = intersect(sign_cluster_pairs,selected_cluster_pairs)
 
-# mean case vs mean ctrl
+##--- mean case vs mean ctrl ---
 proportion_case = data.frame(row.names = selected_cluster_pairs )
 proportion_sub = proportion_all[proportion_all$data %in% case_name,]
 for (cell_identity_pairs in selected_cluster_pairs ){
@@ -514,7 +514,7 @@ cell_identity_select_1 = cell_identity_select_1[cell_identity_select_1$sender.re
 cell_identity_select_1 = transpose(as.data.frame(strsplit(cell_identity_select, split = "--")))
 colnames(cell_identity_select_1) = c('sender','receiver')
 
-##--- get ScaledSpatialSignalingScore for all datasets and all ligand-receptor pairs ---
+##--- get scaled S3 for all datasets and all ligand-receptor pairs ---
 ScaledSpatialSignalingScore = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
 cell_identity_select_1 = cell_identity_select_1[cell_identity_select_1$sender.receiver %in% unique(ScaledSpatialSignalingScore$LR_cell_comb),]
 #cell_identity_select_1 = cell_identity_select_1[cell_identity_select_1$sender.receiver %in% sign_cell_identity_pairs,]
@@ -529,7 +529,7 @@ colnames(ScaledSpatialSignalingScore_temp) = c("LR_cell_comb","LR_comb"  )
 ScaledSpatialSignalingScore_temp$LR_CC = paste0(ScaledSpatialSignalingScore_temp$LR_comb,'---',ScaledSpatialSignalingScore_temp$LR_cell_comb)
 ScaledSpatialSignalingScore_temp$mean_ctrl = 0
 
-##--- get the mean ScaledSpatialSignalingScore across all controls ---
+##--- get the mean scaled S3 across all controls ---
 ScaledSpatialSignalingScore = rbind(ScaledSpatialSignalingScore[,c("LR_cell_comb","LR_comb","LR_CC" ,"mean_ctrl" )],
                                     ScaledSpatialSignalingScore_temp[!ScaledSpatialSignalingScore_temp$LR_CC%in%ScaledSpatialSignalingScore$LR_CC,])
 selDT = as.data.table(ScaledSpatialSignalingScore)
@@ -576,7 +576,7 @@ ggsave(paste0(root_dir,"wilcoxtest/",save.id,'_',cluster_column,'_mean_ScaledSpa
        width = 7.5,height=5.6,units = 'in')
 
 
-#======================================== 8. COMPARE SCALED SPATIAL SIGNALING SCORE CALCULATED WITH MEASURED AND IMPUTED EXPRESSION ==============================================
+#======================================== 8. COMPARE SCALED S3 CALCULATED WITH MEASURED AND IMPUTED EXPRESSION ==============================================
 ##--- need to run spatial LR cell cell interaction on SCT assay first ---
 assay = 'SCT'
 cluster_column = 'cell_identity'
@@ -605,7 +605,7 @@ for (dataset in data_name){
   rownames(LR_expr) = LR_expr$LR_comb
   LR_expr = LR_expr[lig_rec,]
   LR_expr = LR_expr[,-1]
-  #max lig_expr across all cell identity pairs for each lig-rep
+  # max lig_expr across all cell identity pairs for each lig-receptor pair
   max_LR_expr_pred[[dataset]] = apply(LR_expr,1,max)#[lig_rec]
 }
 
@@ -624,7 +624,7 @@ for (dataset in data_name){
   rownames(LR_expr) = LR_expr$LR_comb
   LR_expr = LR_expr[lig_rec,]
   LR_expr = LR_expr[,-1]
-  #max lig_expr across all interaction for each lig-rep
+  #max lig_expr across all interactions for each lig-receptor pair
   max_LR_expr[[dataset]] = apply(LR_expr,1,max)
 }
 max_LR_expr$LR = rownames(max_LR_expr)
@@ -659,6 +659,7 @@ for (dataset in data_name){
     Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
     spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
     spatial_all_scores_pred = spatial_all_scores[spatial_all_scores$LR_comb %in% LR_comb_select,c('LR_comb',"LR_cell_comb","ScaledSpatialSignalingScore")]
+    
     assay = 'SCT'
     cluster_column = "cell_identity"
     Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
@@ -672,22 +673,18 @@ for (dataset in data_name){
     spatial_all_scores_pred = spatial_all_scores_pred[spatial_all_scores_pred$LRCC %in%lrcc.common,]
     spatial_all_scores$ScaledSpatialSignalingScore_imputed = spatial_all_scores_pred$ScaledSpatialSignalingScore[match(spatial_all_scores_pred$LRCC,spatial_all_scores$LRCC)]
     spatial_all_scores$dataset = dataset
-    #spatial_all_scores$dataset = substr(rename[dataset-7],1,17)
     all_scores = rbind(all_scores,spatial_all_scores)
   }
 }
 saveRDS(all_scores,paste0(root_dir,"measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_common_LR_0.05.rds"))
 all_scores<-readRDS(paste0(root_dir,"measured_imputed/ScaledSpatialSignalingScore_measured_vs_imputed_common_LR_0.05.rds"))
 
-png(paste0(data_dir,"measured_imputed/hist_ScaledSpatialSignalingScore_measured_common_LRCC.png"),height=1000,width=1000)
 hist(all_scores$ScaledSpatialSignalingScore_measured,breaks=100)
-dev.off()
 cutoff = 0.0015
 all_scores_subset = all_scores[all_scores$ScaledSpatialSignalingScore_measured>cutoff & all_scores$ScaledSpatialSignalingScore_imputed>cutoff,]
 ggplot(data = all_scores_subset,aes(x=log2(ScaledSpatialSignalingScore_imputed),
                                     y=log2(ScaledSpatialSignalingScore_measured)))+geom_point(aes(color=dataset))+
   geom_abline(slope=1,intercept = 0)+theme_bw()+
-  #geom_smooth(method = "lm", se = FALSE)+
   theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
 ggsave(paste0(root_dir,"measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_cutoff_",cutoff,".png"),width = 15,height=7,units = 'in')
 cor(log2(all_scores_subset$ScaledSpatialSignalingScore_measured),log2(all_scores_subset$ScaledSpatialSignalingScore_imputed))
