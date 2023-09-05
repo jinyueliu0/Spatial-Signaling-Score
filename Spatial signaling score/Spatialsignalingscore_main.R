@@ -481,7 +481,6 @@ p.circle = 0.05
 meanlig_thr = NULL
 meanrec_thr = NULL
 
-##--- plot wilcoxon test results --------------------------------------------
 control.grp = "all"
 for (option in c("case_name", "phenotypeA", "phenotypeB")){
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id, '_dS3_', option, '_vs-', control.grp, '-ctrls_', cluster_column,'_', spatial_network_name, "_assay_", assay, LRname,'.rds'))
@@ -577,7 +576,6 @@ ggsave(paste0(root_dir,"wilcoxtest/",save.id,'_',cluster_column,'_mean_ScaledSpa
 
 
 #======================================== 8. COMPARE SCALED S3 CALCULATED WITH MEASURED AND IMPUTED EXPRESSION ==============================================
-##--- need to run spatial LR cell cell interaction on SCT assay first ---
 assay = 'SCT'
 cluster_column = 'cell_identity'
 ScaledSpatialSignalingScore_measured = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
@@ -586,7 +584,7 @@ assay = 'SCTpred'
 cluster_column = 'imputed.cell_identity'
 ScaledSpatialSignalingScore_imputed = readRDS(paste0(data_dir_wilcoxtest,save.id,'_all_ScaledSpatialSignalingScore_',cluster_column,'_',spatial_network_name,"_assay_",assay,LRname,'.rds'))
 
-##--- get all ligand-receptor existing in Measured Merfish panel ---
+##--- get all ligand-receptor pairs present in MERFISH panel ---
 lig_rec = unique(ScaledSpatialSignalingScore_measured$LR_comb)
 
 ##--- calculate max LR_expr across all cell identity pairs for measured and imputed separately ---
@@ -598,15 +596,14 @@ for (dataset in data_name){
   results_folder = paste0(data_dir,'/',dataset,'/')
   Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
   spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
-  # cast the lig_expr into a separate cell_identities interaction
   LR_expr = spatial_all_scores[,c('LR_comb','LR_cell_comb','LR_expr')]
   colnames(LR_expr)[3] = 'Value'
   LR_expr = dcast(LR_expr,LR_comb~LR_cell_comb)
   rownames(LR_expr) = LR_expr$LR_comb
   LR_expr = LR_expr[lig_rec,]
   LR_expr = LR_expr[,-1]
-  # max lig_expr across all cell identity pairs for each lig-receptor pair
-  max_LR_expr_pred[[dataset]] = apply(LR_expr,1,max)#[lig_rec]
+  # max lig_expr across all cell identity pairs for each ligand-receptor pair
+  max_LR_expr_pred[[dataset]] = apply(LR_expr,1,max)
 }
 
 max_LR_expr = data.frame(row.names = paste(lig_rec))
@@ -617,14 +614,13 @@ for (dataset in data_name){
   results_folder = paste0(data_dir,'/',dataset,'/')
   Mer = readRDS(paste0(results_folder,save.id,"_Seurat_object_SpatialSignalingScore",spatial_network_name, "_assay_",assay,LRname,".rds"))
   spatial_all_scores<-Mer@graphs[[spatial_network_name]]$SpatialSignalingScore[[cluster_column]]
-  # cast the lig_expr into a separate cell_identities interaction
   LR_expr = spatial_all_scores[,c('LR_comb','LR_cell_comb','LR_expr')]
   colnames(LR_expr)[3] = 'Value'
   LR_expr = dcast(LR_expr,LR_comb~LR_cell_comb)
   rownames(LR_expr) = LR_expr$LR_comb
   LR_expr = LR_expr[lig_rec,]
   LR_expr = LR_expr[,-1]
-  #max lig_expr across all interactions for each lig-receptor pair
+  # max lig_expr across all interactions for each ligand-receptor pair
   max_LR_expr[[dataset]] = apply(LR_expr,1,max)
 }
 max_LR_expr$LR = rownames(max_LR_expr)
@@ -639,14 +635,13 @@ max_LR_expr_all$imputed = max_LR_expr_pred_1$imputed
 ggplot(max_LR_expr_all,aes(x=measured,y=imputed))+geom_point(color='red',shape=1)+ggtitle('max_LR_expr_all')
 ggsave(paste0(root_dir,'/measured_imputed/imputed-measured.png'),height=10,width=10)
 
-##--- filter out the ligand-receptor with lower LR expression in both measured and imputed Merfish ---
+##--- filter out the lowly expressed ligand-receptor pairs in both measured and imputed expression ---
 cutoff = 0.05
 max_LR_expr_all_select = max_LR_expr_all[max_LR_expr_all$imputed>cutoff & !is.na(max_LR_expr_all$measured)&max_LR_expr_all$measured>cutoff,]
 
 ##--- scatter plot ---
 all_scores = NULL
 for (dataset in data_name){
-  
   results_folder = paste0(data_dir,'/',dataset,'/')
   print(dataset)
   if (!dir.exists(results_folder)){
@@ -688,4 +683,3 @@ ggplot(data = all_scores_subset,aes(x=log2(ScaledSpatialSignalingScore_imputed),
   theme(title=element_text(size=20),axis.title= element_text(size=20),legend.text= element_text(size=20),axis.text = element_text(size=15) )
 ggsave(paste0(root_dir,"measured_imputed/log2_ScaledSpatialSignalingScore_measured_vs_imputed_color_data_cutoff_",cutoff,".png"),width = 15,height=7,units = 'in')
 cor(log2(all_scores_subset$ScaledSpatialSignalingScore_measured),log2(all_scores_subset$ScaledSpatialSignalingScore_imputed))
-
