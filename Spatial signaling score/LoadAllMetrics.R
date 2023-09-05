@@ -1,5 +1,5 @@
 # function to load metric for all dataset and calculate the mean metric for case and control
-# input: mFISH seurat object, with celltypes columns, assay, slots, networks, data directories, case and control dataset name, shortlist celltype pairs and ligand-receptor pairs
+# input: mFISH seurat object, with cell identities columns, assay, slots, networks, data directories, case and control dataset name, shortlist cell identity pairs and ligand-receptor pairs
 # output: Metrics for each ligand-receptor pair in all cell type pairs
 
 LoadAllMetrics<-function(case_name=NULL,
@@ -7,7 +7,7 @@ LoadAllMetrics<-function(case_name=NULL,
                          metric = "SpatialSignalingScore",
                          selected_pairs = NULL, # shortlist ligand-receptor pairs
                          cluster_column = NULL,
-                         selected_cluster_pairs = NULL, # shortlist celltype pairs
+                         selected_cluster_pairs = NULL, # shortlist cell identity pairs
                          spatial_network_name = NULL,
                          data_dir = NULL,
                          save.id = NULL,
@@ -16,13 +16,13 @@ LoadAllMetrics<-function(case_name=NULL,
   
   library(fdrtool)
   
-  # get all combination of celltype pairs
+  # get all combination of cell identity pairs
   combn_DT <- transpose(as.data.frame(strsplit(selected_cluster_pairs, split = "--")))
   
   colnames(combn_DT) = c('sender','receiver')
   combn_DT$LR_cell_comb = paste0(combn_DT$sender,'--',combn_DT$receiver)
   
-  # create a dataframe to save results. Each row is one ligand-receptor pair per celltype pair
+  # create a dataframe to save results. Each row is one ligand-receptor pair per cell identity pair
   metric_all_dataset = as.data.frame(expand.grid(combn_DT$LR_cell_comb,selected_pairs$LR_comb))
   colnames(metric_all_dataset) = c("LR_cell_comb","LR_comb")
   metric_all_dataset$LR_cell_comb = as.character(metric_all_dataset$LR_cell_comb)
@@ -44,12 +44,12 @@ LoadAllMetrics<-function(case_name=NULL,
     
   }
 
-  # mean of case minus mean of ctrl = mean difference
+  # mean of case - mean of ctrl = differential_S3
   metric_all_dataset$mean_ctrl = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% ctrl_name],na.rm=TRUE)
   metric_all_dataset$std_ctrl = apply(metric_all_dataset[,colnames(metric_all_dataset) %in% ctrl_name],1,sd,na.rm=TRUE)
   metric_all_dataset$mean_case = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% case_name],na.rm=TRUE)
   metric_all_dataset$std_case = apply(metric_all_dataset[,colnames(metric_all_dataset) %in% case_name],1,sd,na.rm=TRUE)
-  metric_all_dataset$mean_diff = metric_all_dataset$mean_case-metric_all_dataset$mean_ctrl
+  metric_all_dataset$differential_S3 = metric_all_dataset$mean_case-metric_all_dataset$mean_ctrl
   metric_all_dataset$mean_all = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% c(ctrl_name,case_name)],na.rm=TRUE)
   metric_all_dataset$std_all = apply(metric_all_dataset[,colnames(metric_all_dataset) %in% c(ctrl_name,case_name)],1,sd,na.rm=TRUE)
   
