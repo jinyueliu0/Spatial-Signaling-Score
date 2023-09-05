@@ -1,6 +1,6 @@
 # function to visualize the differential spatial signaling scores using dotplot
 # input: differential spatial signaling scores from "FindDifferentialSpatialSignalingScore.R" function 
-# output: dotplot of normalized spatial signaling scores
+# output: dotplot of normalized differential spatial signaling scores
 
 VisualizeS3Dotplot<-function(metric_score,
                    size="p.adjust", # representation of the dot size, "p.value" or "p.adjust"
