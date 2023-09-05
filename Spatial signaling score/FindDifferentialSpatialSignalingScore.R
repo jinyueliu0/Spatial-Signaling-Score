@@ -1,6 +1,6 @@
 # function to find differential spatial signaling scores (S3)
 # input: mFISH seurat object, with cell identity columns, assay, slots, networks, data directories, case and control dataset name, shortlist cell identity pairs and ligand-receptor pairs
-# output: for all ligand-receptors and all cell identity pairs, S3 for each dataset and its differential S3 with the adjusted P value from wilcoxon test 
+# output: for all ligand-receptors and all cell identity pairs, S3 for each dataset and its differential S3 and normalized differential S3 with the adjusted P value from wilcoxon test 
 
 FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
                                                 ctrl_name=NULL,
