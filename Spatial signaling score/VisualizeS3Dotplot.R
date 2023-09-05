@@ -1,6 +1,6 @@
-# function to visualize the differential spatial signaling scores (S3) using dotplot
-# input: differential spatial signaling scores from "FindDifferentialSpatialSignalingScore.R" function 
-# output: dotplot of normalized differential spatial signaling scores (S3)
+# function to visualize the differential spatial signaling scores (differential S3) using dotplot
+# input: differential S3 from "FindDifferentialSpatialSignalingScore.R" function 
+# output: dotplot of normalized differential S3
 
 VisualizeS3Dotplot<-function(metric_score,
                    size="p.adjust", # representation of the dot size, "p.value" or "p.adjust"
@@ -12,23 +12,23 @@ VisualizeS3Dotplot<-function(metric_score,
                    meanrec_thr = NULL, # threshold for mean_rec
                    filtering = TRUE, 
                    thr.pvalue = NULL, # threshold for p.value
-                   thr.diff = NULL, #threshold for differential S3 of normalized differential S3, depend on the color
+                   thr.diff = NULL, # threshold for differential S3 of normalized differential S3, depend on the color
                    thr.padjust = NULL, # threshold for p.adjust
                    orderby = 'p.value', # order the top significant differential interaction score by
-                   top_num_per_pair = 1000, #choose the top pairs per cell identity pais to visualize
+                   top_num_per_pair = 1000, # choose the top pairs per cell identity pais to visualize
                    cluster_on = "differential_S3_normalized", # clustering col or row by, follow size or color metircs
                    max_diff=NULL, # maximum of color scale
                    results_folder = NULL, 
-                   cluster_column=NULL, # 
+                   cluster_column=NULL, 
                    spatial_network_name=NULL,
                    assay=NULL,
                    selected_pairs=NULL, # shortlist ligand-receptor pairs
-                   selected_clusters_pairs = NULL,#
-                   sfari = NULL , #save name with safari or not
+                   selected_clusters_pairs = NULL,
+                   sfari = NULL , 
                    p.circle = NULL, # the green circle determined thresold of P.value or P.adjust
-                   save.id=NULL, # method 
+                   save.id=NULL, 
                    highlight = NULL, # list of ligand-receptor pairs text with red color highlight
-                   top_num_all= NULL, #choose the top pairs for all interaction scores to visualize
+                   top_num_all= NULL, # choose the top pairs for all interaction scores to visualize
                    clustering=c("both","col","row","none"), # choose if clustering col or row
                    cluster_order_row = NULL, # given the order of row
                    cluster_order_col = NULL, # given the order of col
@@ -39,14 +39,15 @@ VisualizeS3Dotplot<-function(metric_score,
                    fontsize = 5,
                    dotsize = 5.5){ # adjust the height 
   require(scales)
-  # subset the interaction score for shortlist ligand-receptor pairs
+  
+  #--- subset the interaction score for shortlist ligand-receptor pairs ---
   if (!is.null(selected_pairs))   metric_score = metric_score[metric_score$LR_comb %in% selected_pairs$LR_comb,]
   if (!is.null(selected_clusters_pairs))   metric_score = metric_score[metric_score$LR_cell_comb %in% selected_clusters_pairs$sender.receiver,]
   
   if (is.null(thr.padjust)) thr.padjust=1.1
   if (is.null(thr.pvalue)) thr.pvalue=1.1
   if (is.null(thr.diff)) thr.diff=-0.1
-  if (filtering){#appying filtering
+  if (filtering){
     selected = metric_score[metric_score$p.value<thr.pvalue&
                               abs(metric_score[[diff]])>thr.diff&
                               metric_score$p.adjust<thr.padjust]
@@ -66,6 +67,7 @@ VisualizeS3Dotplot<-function(metric_score,
     print("metrics order by p.value!")
   }
   selected$abs_differential_S3_normalized = abs(selected[[color]])
+  
   if (orderby=='p.value'){
     setorder(selected,p.value)
   }else if (orderby=='p.adjust') {
@@ -86,20 +88,18 @@ VisualizeS3Dotplot<-function(metric_score,
     selected = metric_score_temp
     rm(metric_score_temp)
   }
+  
   if (!is.null(top_num_all)) {
     selected = selected[1:top_num_all,]
     thr.diff = min(selected$abs_differential_S3_normalized)-0.00000000001
   }
 
   print(paste0("There are top ", nrow(selected), " values to show"))
- 
-  top_LR_ints = unique(selected$LR_comb)#[1:50]
+  top_LR_ints = unique(selected$LR_comb)
   top_LR_cell_ints = unique(selected$LR_cell_comb)
   top_LR_cell_ints = sort(top_LR_cell_ints)
-  selDT = as.data.table(metric_score[metric_score$LR_comb %in% top_LR_ints & 
-                                                  metric_score$LR_cell_comb %in% top_LR_cell_ints,])
+  selDT = as.data.table(metric_score[metric_score$LR_comb %in% top_LR_ints & metric_score$LR_cell_comb %in% top_LR_cell_ints,])
  
-
   if (color == 'differential_S3'){
   saved_color = "meandiff"
   data.table::setorder(selDT, differential_S3)
@@ -123,8 +123,7 @@ VisualizeS3Dotplot<-function(metric_score,
   rownames(selDT_m) = rownames  
   sd_rows = apply(selDT_m, 1, sd)
   sd_rows_zero = names(sd_rows[sd_rows == 0])
-  if (length(sd_rows_zero) > 0) selDT_m = selDT_m[!rownames(selDT_m) %in% sd_rows_zero,
-                                                  ]
+  if (length(sd_rows_zero) > 0) selDT_m = selDT_m[!rownames(selDT_m) %in% sd_rows_zero,]
   sd_cols = apply(selDT_m, 2, sd)
   sd_cols_zero = names(sd_cols[sd_cols == 0])
   if (length(sd_cols_zero) > 0) selDT_m = selDT_m[, !colnames(selDT_m) %in% sd_cols_zero]
@@ -133,16 +132,16 @@ VisualizeS3Dotplot<-function(metric_score,
   if(clustering=="no") {
     max_col = apply(as.matrix(selDT_m),2,max)
     min_col = apply(as.matrix(selDT_m),2,min)
-    
     value_col = max_col+min_col
     order = sort(value_col,index.return=T)
     cluster_order_col = colnames(as.matrix(selDT_m))[order$ix]
   }
+  
   if (clustering=="both"|clustering=="row"){
-  corclus_cells_dist = stats::as.dist(1 - cor(x = t(as.matrix(selDT_m)),method = "pearson"))
-  hclusters_cells = stats::hclust(d = corclus_cells_dist,method = "ward.D")
-  names(clus_names) = 1:length(clus_names)
-  clus_sort_names_1 = clus_names[hclusters_cells$order]
+    corclus_cells_dist = stats::as.dist(1 - cor(x = t(as.matrix(selDT_m)),method = "pearson"))
+    hclusters_cells = stats::hclust(d = corclus_cells_dist,method = "ward.D")
+    names(clus_names) = 1:length(clus_names)
+    clus_sort_names_1 = clus_names[hclusters_cells$order]
   }else if (is.null(cluster_order_row)) {clus_sort_names_1 = clus_names
   }else clus_sort_names_1 = cluster_order_row[cluster_order_row %in% clus_names]
   
@@ -152,25 +151,24 @@ VisualizeS3Dotplot<-function(metric_score,
   
   clus_names = colnames(selDT_m)
   if (clustering=="both"|clustering=="col"){
-  corclus_genes_dist = stats::as.dist(1 -cor(x = as.matrix(selDT_m), method = "pearson"))
-  hclusters_genes = stats::hclust(d = corclus_genes_dist, method = "ward.D")
-  names(clus_names) = 1:length(clus_names)
-  clus_sort_names = clus_names[hclusters_genes$order]
-}else if (is.null(cluster_order_col)) {clus_sort_names = clus_names
-}else clus_sort_names = cluster_order_col[cluster_order_col %in% clus_names]
+    corclus_genes_dist = stats::as.dist(1 -cor(x = as.matrix(selDT_m), method = "pearson"))
+    hclusters_genes = stats::hclust(d = corclus_genes_dist, method = "ward.D")
+    names(clus_names) = 1:length(clus_names)
+    clus_sort_names = clus_names[hclusters_genes$order]
+  }else if (is.null(cluster_order_col)) {clus_sort_names = clus_names
+  }else clus_sort_names = cluster_order_col[cluster_order_col %in% clus_names]
   
-
   x.text <- transpose(as.data.frame(strsplit(clus_sort_names, split = "--")))
-  colnames(x.text) = c('ligand', 'receptor')#,'location')
+  colnames(x.text) = c('ligand', 'receptor')
   x.text$ligand.receptor = paste0(x.text$ligand,'--',x.text$receptor)
   x.text$color.ligand = 'black'
   x.text$color.receptor = 'black'
   if (!is.null(highlight)){
-  x.text$color.ligand[x.text$ligand %in% highlight] = 'red'
-  x.text$color.receptor[x.text$receptor %in% highlight] = 'red'
+    x.text$color.ligand[x.text$ligand %in% highlight] = 'red'
+    x.text$color.receptor[x.text$receptor %in% highlight] = 'red'
   }
   
-  selDT[, `:=`(LR_comb, factor(LR_comb, clus_sort_names))]#_location
+  selDT[, `:=`(LR_comb, factor(LR_comb, clus_sort_names))]
   
   selDT_circle = selDT[selDT[[size]]<=p.circle & abs(selDT[[diff]])>thr.diff ,]
   max = max(selDT[[color]])
@@ -192,13 +190,11 @@ VisualizeS3Dotplot<-function(metric_score,
     annotate(geom = "text", y =c(nrow(y.text)+1), x = -7.5, label = c('sender'), size = fontsize*1.2,hjust = 1,fontface="bold")+
     annotate(geom = "text", y = c(nrow(y.text)+1), x = -7.0, label = c('receiver'), size = fontsize*1.2,hjust = 0,fontface="bold")+
     annotate(geom = "text", y = c(nrow(y.text)+1), x = -7.25, label = c('-'), size = fontsize*1.2,hjust = 0.5,fontface="bold")+
-    
     annotate(geom = "text", x = seq_len(nrow(x.text)), y = -4, label = x.text$receptor, size = fontsize,colour = x.text$color.receptor, angle=90,hjust = 0)+
     annotate(geom = "text", x = seq_len(nrow(x.text)), y = -4.6, label = x.text$ligand, size = fontsize,colour = x.text$color.ligand, angle=90,hjust = 1)+
     annotate(geom = "text", y = seq_len(nrow(y.text)), x = -7.5, label = y.text$sender, size = fontsize,hjust = 1)+
     annotate(geom = "text", y = seq_len(nrow(y.text)), x = -7.0, label = y.text$receiver, size = fontsize,hjust = 0)+
     annotate(geom = "text", y = seq_len(nrow(y.text)), x = -7.25, label = '-', size = fontsize,hjust = 0.5)+
-    
     coord_cartesian(ylim = c(0.5, nrow(y.text)+0.5),xlim=c(0.5,nrow(x.text)+0.5),expand = FALSE, clip = "off")+
     theme(plot.margin=unit(c(3,1,15,19),'lines'),axis.text = element_blank(),axis.title = element_blank())+
     labs(colour = color_label)+
