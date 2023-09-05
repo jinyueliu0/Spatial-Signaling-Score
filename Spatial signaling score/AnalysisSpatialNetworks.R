@@ -8,11 +8,11 @@ AnalysisSpatialNetworks<- function(object,
   
   # Annotate spatial network
   annot_network_directional = object@graphs[[networks]][["networkDT"]]
-  annot_network_directional$to_cell_type = cell_metadata[as.character(annot_network_directional$to),cluster_column]
-  annot_network_directional$from_cell_type = cell_metadata[as.character(annot_network_directional$from),cluster_column]
+  annot_network_directional$to_cell_identity = cell_metadata[as.character(annot_network_directional$to),cluster_column]
+  annot_network_directional$from_cell_identity = cell_metadata[as.character(annot_network_directional$from),cluster_column]
   annot_network_directional = as.data.table(annot_network_directional) #
   annot_network_directional$from_to = paste0(annot_network_directional$from,'--',annot_network_directional$to)
-  annot_network_directional$from_to_celltype = paste0(annot_network_directional$from_cell_type,'--',annot_network_directional$to_cell_type)
+  annot_network_directional$from_to_celltype = paste0(annot_network_directional$from_cell_identity,'--',annot_network_directional$to_cell_identity)
   
   if (is.null(selected_clusters))  selected_clusters = unique(cell_metadata[[cluster_column]])
   combn_two_direction = expand.grid(selected_clusters,selected_clusters)
@@ -20,11 +20,11 @@ AnalysisSpatialNetworks<- function(object,
   
   for (row in 1:nrow(combn_two_direction)) {                            
     #--- Retrieve cell types in celltype pairs ---
-    cell_type_1 = as.character(combn_two_direction[row,"Var1"])
-    cell_type_2 = as.character(combn_two_direction[row,"Var2"])
+    cell_identity_1 = as.character(combn_two_direction[row,"Var1"])
+    cell_identity_2 = as.character(combn_two_direction[row,"Var2"])
     
     #--- cell type direction ---
-    cell_direction = paste0(cell_type_1, "--", cell_type_2)
+    cell_direction = paste0(cell_identity_1, "--", cell_identity_2)
     
     #--- subset the network for cell_direction_1 ---
     subset_annot_network = annot_network_directional[from_to_celltype == cell_direction]
@@ -37,27 +37,27 @@ AnalysisSpatialNetworks<- function(object,
       sender.cell = unique(subset_annot_network$from)
       receiver.cell = unique(subset_annot_network$to)
       
-      #--- number of interacted cells in cell_type_1 and cell_type_2 ---
+      #--- number of interacted cells in cell_identity_1 and cell_identity_2 ---
       nr_interacted_cells = c(length(sender.cell),length(receiver.cell))
-      names(nr_interacted_cells) = c(cell_type_1,cell_type_2)
+      names(nr_interacted_cells) = c(cell_identity_1,cell_identity_2)
       
-      #--- number of all cells in cell_type_1 and cell_type_2 ---
-      nr_cells_selected = nr_cells_all[c(cell_type_1,cell_type_2)]
+      #--- number of all cells in cell_identity_1 and cell_identity_2 ---
+      nr_cells_selected = nr_cells_all[c(cell_identity_1,cell_identity_2)]
       comScore = data.frame(row.names = row)
-      comScore$lig_cell_type = cell_type_1
-      comScore$rec_cell_type = cell_type_2
+      comScore$lig_cell_identity = cell_identity_1
+      comScore$rec_cell_identity = cell_identity_2
       
-      comScore$total_sender_nr = nr_cells_selected[cell_type_1]
-      comScore$total_receiver_nr = nr_cells_selected[cell_type_2]
-      comScore$interacted_sender_nr = nr_interacted_cells[cell_type_1]
-      comScore$interacted_receiver_nr = nr_interacted_cells[cell_type_2]
+      comScore$total_sender_nr = nr_cells_selected[cell_identity_1]
+      comScore$total_receiver_nr = nr_cells_selected[cell_identity_2]
+      comScore$interacted_sender_nr = nr_interacted_cells[cell_identity_1]
+      comScore$interacted_receiver_nr = nr_interacted_cells[cell_identity_2]
       comScore$proportion = comScore$interacted_receiver_nr/comScore$total_receiver_nr
       
       finalDT = rbind(finalDT,comScore)
     }
   }
   
-  finalDT$LR_cell_comb = paste0(finalDT$lig_cell_type,"--",finalDT$rec_cell_type)
+  finalDT$LR_cell_comb = paste0(finalDT$lig_cell_identity,"--",finalDT$rec_cell_identity)
   object@graphs[[networks]][['proportion']][[cluster_column]] = finalDT
   object@graphs[[networks]][["full_network"]][[cluster_column]] = annot_network_directional
   
