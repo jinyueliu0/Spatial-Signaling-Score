@@ -442,14 +442,14 @@ for (itr in 1:50){
   metric_score <- metric_score[metric_score$p.adjust < thr.padjust, ]
   print(nrow(metric_score[metric_score$p.adjust < thr.padjust,]))
   
-  df[itr, 1:6] <- summary(metric_score$mean_diff_normalized)
-  df[itr, 7] <- mean(abs(metric_score$mean_diff_normalized))
+  df[itr, 1:6] <- summary(metric_score$differential_S3_normalized)
+  df[itr, 7] <- mean(abs(metric_score$differential_S3_normalized))
 }
 colnames(df) <- c("min","Q1", "median", "mean", "Q3", "max", "mean abs NMD")
 
 for (itr in 1:50){
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id,'_dS3_ctrlvsctrl-itr', itr, '_',cluster_column,'_',spatial_network_name,"_assay_",assay, LRname, '.rds'))
-  print(nrow(metric_score[metric_score$p.adjust < thr.padjust & abs(metric_score$mean_diff_normalized) > mean(df$V9), ]))
+  print(nrow(metric_score[metric_score$p.adjust < thr.padjust & abs(metric_score$differential_S3_normalized) > mean(df$V9), ]))
 }
 colnames(df[, 8:10]) <- c("95th percentile", "99th percentile", "99.9th percentile")
 saveRDS(df, "/home/ubuntu/ligand-receptor-new/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
@@ -463,8 +463,8 @@ selected_pairs_sfari = read.csv(file=paste0(root_dir,'sfari_ligand-receptor_pair
 selected_pairs_nosfari = selected_pairs[!selected_pairs$LR_comb %in% selected_pairs_sfari$LR_comb,]
 # set the parameter
 size = "p.adjust"
-diff = "mean_diff_normalized"
-color = "mean_diff_normalized"
+diff = "differential_S3_normalized"
+color = "differential_S3_normalized"
 metrics = "score"
 thr.pvalue = NULL
 filtering = TRUE
@@ -486,7 +486,7 @@ meanrec_thr = NULL
 control.grp = "all"
 for (option in c("case_name", "phenotypeA", "phenotypeB")){
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id, '_dS3_', option, '_vs-', control.grp, '-ctrls_', cluster_column,'_', spatial_network_name, "_assay_", assay, LRname,'.rds'))
-  print(paste0(option, " ", nrow(metric_score[metric_score$p.adjust<thr.padjust & abs(metric_score$mean_diff_normalized) > 0.006,]), " significant LRCC"))
+  print(paste0(option, " ", nrow(metric_score[metric_score$p.adjust<thr.padjust & abs(metric_score$differential_S3_normalized) > 0.006,]), " significant LRCC"))
   
   lig.rep_order = VisualizeS3Dotplot(metric_score=metric_score, size=size,color=color,diff=diff,
                                metrics = metrics,thr.padjust.BH = thr.padjust.BH,
