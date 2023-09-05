@@ -24,7 +24,7 @@ import tifffile
 
 Image.MAX_IMAGE_PIXELS = 1000000000 
 
-# EDT function written by Nigel Chou
+# EDT function (from Nigel Chou)
 # --------------------------------------------------
 def expand_image(img:np.ndarray, pad:int, dtype = bool):
     """
