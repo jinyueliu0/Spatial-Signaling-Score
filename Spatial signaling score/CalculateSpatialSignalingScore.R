@@ -15,10 +15,9 @@ CalculateSpatialSignalingScore <- function(object,
                                   save.id = 2) {
   #--- get the cell_metadata ---
   cell_metadata = object@meta.data
-  #total # of cells in each cell identity
   nr_cells_all = table(cell_metadata[,c(cluster_column)])
 
-  #--- the annotation of spatial network ---
+  #--- Retrieve annotation of spatial network ---
   annot_network_directional = object@graphs[[networks]][["networkDT"]]
   annot_network_directional$to_cell_identity = cell_metadata[as.character(annot_network_directional$to),cluster_column]
   annot_network_directional$from_cell_identity = cell_metadata[as.character(annot_network_directional$from),cluster_column]
@@ -30,7 +29,7 @@ CalculateSpatialSignalingScore <- function(object,
   if (is.null(selected_cluster_pairs))  {
     selected_clusters = unique(cell_metadata[[cluster_column]])
      
-    # all cell identity pairs-- two derection
+    # all cell identity pairs -- two directions
     combn_two_direction = expand.grid(selected_clusters,selected_clusters)
     colnames(combn_two_direction) = c('sender','receiver')
     
@@ -70,7 +69,7 @@ CalculateSpatialSignalingScore <- function(object,
     subset_annot_network = annot_network_directional[from_to_cell_identity == cell_direction]
     
     if (nrow(subset_annot_network) >1)  {
-      # cells id of all interacted cells in this cellpair
+      # cells id of all interacted cells in this cell pair
       sender.cell = unique(subset_annot_network$from)
       receiver.cell = unique(subset_annot_network$to)
       
@@ -116,7 +115,7 @@ CalculateSpatialSignalingScore <- function(object,
       # LR_expr  =  lig_expr * rec_expr
       comScore$LR_expr = comScore$lig_expr * comScore$rec_expr
       
-      # the product of the ligand expression for cell_1 and receptor expression for cell 2 for all edges: cell1->cell2
+      # the product of the ligand expression for cell_1 and receptor expression for cell 2 for all edges: cell1 -> cell2
       sender.expr = as.matrix(expr_select[select_ligands,as.character(subset_annot_network$from)])
       receiver.expr = as.matrix(expr_select[select_receptors,as.character(subset_annot_network$to)])
       
@@ -127,14 +126,13 @@ CalculateSpatialSignalingScore <- function(object,
         if (save.id ==1){
           # remove noise with small edge weight
           LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
-          # denominator: # of interacting reveiver cells
+          # denominator: number of interacting receiver cells
           S3 = rowSums(LARB_expr)/nr_interacted_cells[[cell_identity_2]]
-        } else{ #save.id=2
+        } else{ 
           LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
-          # denominator: # of all reveiver cells
+          # denominator: number of all receiver cells
           S3 = rowSums(LARB_expr)/nr_cells_selected[[cell_identity_2]]
         }
-        
       }
       comScore$S3 = S3
       comScore$lig_percent = rowSums(sender.expr > 0)/ncol(sender.expr)
