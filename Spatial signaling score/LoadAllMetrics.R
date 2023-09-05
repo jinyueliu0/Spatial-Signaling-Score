@@ -16,20 +16,19 @@ LoadAllMetrics<-function(case_name=NULL,
   
   library(fdrtool)
   
-  # get all combination of cell identity pairs
+  #--- get all combinations of cell identity pairs ---
   combn_DT <- transpose(as.data.frame(strsplit(selected_cluster_pairs, split = "--")))
-  
   colnames(combn_DT) = c('sender','receiver')
   combn_DT$LR_cell_comb = paste0(combn_DT$sender,'--',combn_DT$receiver)
   
-  # create a dataframe to save results. Each row is one ligand-receptor pair per cell identity pair
+  #--- create a dataframe to save results. Each row is one ligand-receptor pair per cell identity pair ---
   metric_all_dataset = as.data.frame(expand.grid(combn_DT$LR_cell_comb,selected_pairs$LR_comb))
   colnames(metric_all_dataset) = c("LR_cell_comb","LR_comb")
   metric_all_dataset$LR_cell_comb = as.character(metric_all_dataset$LR_cell_comb)
   metric_all_dataset$LR_comb = as.character(metric_all_dataset$LR_comb)
   metric_all_dataset$LR_CC = paste0(metric_all_dataset$LR_comb,'---',metric_all_dataset$LR_cell_comb)
   
-  # read S3 from all datasets
+  #--- read S3 from all datasets ---
   for(dataset in c(ctrl_name,case_name)){
     data_folders = paste0(data_dir,dataset,'/')
     print(dataset)
@@ -37,14 +36,11 @@ LoadAllMetrics<-function(case_name=NULL,
     spatial_all_scores<-bo_test@graphs[[spatial_network_name]][['SpatialSignalingScore']][[cluster_column]]
     spatial_all_scores<-spatial_all_scores[spatial_all_scores$LR_cell_comb %in% combn_DT$LR_cell_comb,]
     spatial_all_scores$LR_CC <- paste0(spatial_all_scores$LR_comb,'---',spatial_all_scores$LR_cell_comb)
-    
-    # initialize all being NA
     metric_all_dataset[[dataset]]=NA
     metric_all_dataset[[dataset]][match( spatial_all_scores$LR_CC, metric_all_dataset$LR_CC)] = spatial_all_scores[[metric]]
-    
   }
 
-  # mean of case - mean of ctrl = differential_S3
+  #--- mean of case - mean of ctrl = differential_S3 ---
   metric_all_dataset$mean_ctrl = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% ctrl_name],na.rm=TRUE)
   metric_all_dataset$std_ctrl = apply(metric_all_dataset[,colnames(metric_all_dataset) %in% ctrl_name],1,sd,na.rm=TRUE)
   metric_all_dataset$mean_case = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% case_name],na.rm=TRUE)
@@ -52,14 +48,11 @@ LoadAllMetrics<-function(case_name=NULL,
   metric_all_dataset$differential_S3 = metric_all_dataset$mean_case-metric_all_dataset$mean_ctrl
   metric_all_dataset$mean_all = rowMeans(metric_all_dataset[,colnames(metric_all_dataset) %in% c(ctrl_name,case_name)],na.rm=TRUE)
   metric_all_dataset$std_all = apply(metric_all_dataset[,colnames(metric_all_dataset) %in% c(ctrl_name,case_name)],1,sd,na.rm=TRUE)
-  
   metric_all_dataset = metric_all_dataset[metric_all_dataset$mean_ctrl!=0.0|metric_all_dataset$mean_case!=0.0|metric_all_dataset$mean_all!=0.0,]
   
-  # remove rows containing values from only one sample
+  #--- remove rows containing values from only one sample ---
   metric_all_dataset = metric_all_dataset[!is.na(metric_all_dataset$std_ctrl),]
   metric_all_dataset = metric_all_dataset[!is.na(metric_all_dataset$std_case),]
   metric_all_dataset = metric_all_dataset[!is.na(metric_all_dataset$std_all),]
-  
   return (metric_all_dataset)
-  
 }
