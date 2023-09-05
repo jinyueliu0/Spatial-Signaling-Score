@@ -62,7 +62,7 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
   cl <- makeCluster(cores[1]-1) #not to overload your computer
   registerDoParallel(cl)
   
-  # normalize differential_S3 of S3 for each ligand receptor pair and get differential S3 
+  # normalize differential_S3 for each ligand receptor pair and get differential S3 
   score_all_dataset$differential_S3_normalized  = NA #saving differential S3 
   lig.rep = unique(score_all_dataset$LR_comb)
   score_all_dataset <- foreach(i=1:length(lig.rep), .combine=rbind) %dopar% {
