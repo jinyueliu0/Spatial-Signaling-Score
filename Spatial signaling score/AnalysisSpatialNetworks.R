@@ -6,11 +6,11 @@ AnalysisSpatialNetworks<- function(object,
   cell_metadata = object@meta.data
   nr_cells_all = table(cell_metadata[,c(cluster_column)])
   
-  # Annotate spatial network
+  #--- Retrieve annotations of spatial network ---
   annot_network_directional = object@graphs[[networks]][["networkDT"]]
   annot_network_directional$to_cell_identity = cell_metadata[as.character(annot_network_directional$to),cluster_column]
   annot_network_directional$from_cell_identity = cell_metadata[as.character(annot_network_directional$from),cluster_column]
-  annot_network_directional = as.data.table(annot_network_directional) #
+  annot_network_directional = as.data.table(annot_network_directional) 
   annot_network_directional$from_to = paste0(annot_network_directional$from,'--',annot_network_directional$to)
   annot_network_directional$from_to_celltype = paste0(annot_network_directional$from_cell_identity,'--',annot_network_directional$to_cell_identity)
   
