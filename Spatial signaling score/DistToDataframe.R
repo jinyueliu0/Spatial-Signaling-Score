@@ -1,5 +1,6 @@
-#https://stackoverflow.com/questions/23474729/convert-object-of-class-dist-into-data-frame-in-r
-#function change the distance data from 'dist' to 'dataframe'
+# function to convert distance data from 'dist' to 'dataframe' format. 
+# from https://stackoverflow.com/questions/23474729/convert-object-of-class-dist-into-data-frame-in-r
+
 DistToDataframe <- function(inDist) {
   if (class(inDist) != "dist") stop("wrong input type")
   A <- attr(inDist, "Size")
