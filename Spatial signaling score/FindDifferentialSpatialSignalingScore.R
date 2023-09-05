@@ -46,7 +46,7 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
   score_all_dataset$std_ctrl = apply(score_all_dataset[,colnames(score_all_dataset) %in% ctrl_name],1,sd,na.rm=TRUE)
   score_all_dataset$mean_case = rowMeans(score_all_dataset[,colnames(score_all_dataset) %in% case_name],na.rm=TRUE)
   score_all_dataset$std_case = apply(score_all_dataset[,colnames(score_all_dataset) %in% case_name],1,sd,na.rm=TRUE)
-  score_all_dataset$mean_diff = score_all_dataset$mean_case-score_all_dataset$mean_ctrl
+  score_all_dataset$differential_S3 = score_all_dataset$mean_case-score_all_dataset$mean_ctrl
   score_all_dataset = score_all_dataset[score_all_dataset$mean_ctrl!=0.0|score_all_dataset$mean_case!=0.0,]
   score_all_dataset = score_all_dataset[!is.na(score_all_dataset$std_ctrl),]
   score_all_dataset = score_all_dataset[!is.na(score_all_dataset$std_case),]
@@ -63,14 +63,14 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
   registerDoParallel(cl)
   
   # normalize mean difference of S3 for each ligand receptor pair and get differential S3 
-  score_all_dataset$differential_S3  = NA #saving differential S3 
+  score_all_dataset$differential_S3_normalized  = NA #saving differential S3 
   lig.rep = unique(score_all_dataset$LR_comb)
   score_all_dataset <- foreach(i=1:length(lig.rep), .combine=rbind) %dopar% {
     tempMatrix = score_all_dataset[score_all_dataset$LR_comb==lig.rep[i],]
     sum_mean_ctrl = sum(tempMatrix$mean_ctrl)
     sum_mean_case = sum(tempMatrix$mean_case)
     sum_mean = (sum_mean_case+sum_mean_ctrl)/2
-    tempMatrix$differential_S3  = tempMatrix$mean_diff/sum_mean
+    tempMatrix$differential_S3_normalized  = tempMatrix$differential_S3/sum_mean
     tempMatrix
   }
   stopCluster(cl)
