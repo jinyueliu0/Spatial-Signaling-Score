@@ -1,10 +1,10 @@
 # function to calculate spatial interaction scores and specificity
-# input: mFISH seurat object, with celltypes columns, assay, slots, networks, shortlist celltype pairs and ligand-receptor pairs
+# input: mFISH seurat object, with cell identities columns, assay, slots, networks, shortlist cell identity pairs and ligand-receptor pairs
 # output: mFISH seurat object with spatial interaction scores and specificity
 
 CalculateSpatialSignalingScore <- function(object,
                                   cluster_column = NULL, 
-                                  selected_cluster_pairs = NULL, # shortlist celltype pairs
+                                  selected_cluster_pairs = NULL, # shortlist cell identity pairs
                                   normalization = TRUE,
                                   scale.factor = 3000,
                                   LARB_cutoff = 1,
@@ -20,24 +20,17 @@ CalculateSpatialSignalingScore <- function(object,
 
   #--- the annotation of spatial network ---
   annot_network_directional = object@graphs[[networks]][["networkDT"]]
-  annot_network_directional$to_cell_type = cell_metadata[as.character(annot_network_directional$to),cluster_column]
-  annot_network_directional$from_cell_type = cell_metadata[as.character(annot_network_directional$from),cluster_column]
+  annot_network_directional$to_cell_identity = cell_metadata[as.character(annot_network_directional$to),cluster_column]
+  annot_network_directional$from_cell_identity = cell_metadata[as.character(annot_network_directional$from),cluster_column]
   annot_network_directional = as.data.table(annot_network_directional) #
   annot_network_directional$from_to = paste0(annot_network_directional$from,'--',annot_network_directional$to)
-  annot_network_directional$from_to_celltype = paste0(annot_network_directional$from_cell_type,'--',annot_network_directional$to_cell_type)
+  annot_network_directional$from_to_cell_identity = paste0(annot_network_directional$from_cell_identity,'--',annot_network_directional$to_cell_identity)
 
   #--- if shortlist cell type pairs are not provided, generate all posible combinations---
   if (is.null(selected_cluster_pairs))  {
     selected_clusters = unique(cell_metadata[[cluster_column]])
-    
-    # homotypic celltype pairs
-    same_DT = data.table(V1 = selected_clusters, V2 = selected_clusters)
-    
-    # heterotypic celltype pairs one direction
-    combn_DT = as.data.table(t(combn(selected_clusters, m = 2)))
-    combn_DT = rbind(same_DT, combn_DT)
-    
-    # all celltype pairs-- two derection
+     
+    # all cell identity pairs-- two derection
     combn_two_direction = expand.grid(selected_clusters,selected_clusters)
     colnames(combn_two_direction) = c('sender','receiver')
     
@@ -67,30 +60,30 @@ CalculateSpatialSignalingScore <- function(object,
   finalDT = NULL
   for (row in 1:nrow(combn_two_direction)) {
     # get the sender and receiver cell types in cell type pair
-    cell_type_1 = as.character(combn_two_direction[row,"sender"])
-    cell_type_2 = as.character(combn_two_direction[row,"receiver"])
+    cell_identity_1 = as.character(combn_two_direction[row,"sender"])
+    cell_identity_2 = as.character(combn_two_direction[row,"receiver"])
     
     # cell type direction
-    cell_direction = paste0(cell_type_1, "--", cell_type_2)
+    cell_direction = paste0(cell_identity_1, "--", cell_identity_2)
     
     # subset the network for cell_direction
-    subset_annot_network = annot_network_directional[from_to_celltype == cell_direction]
+    subset_annot_network = annot_network_directional[from_to_cell_identity == cell_direction]
     
     if (nrow(subset_annot_network) >1)  {
       # cells id of all interacted cells in this cellpair
       sender.cell = unique(subset_annot_network$from)
       receiver.cell = unique(subset_annot_network$to)
       
-      # subset the ligand expression for cell_type_1 and receptor expression for cell_type_2
+      # subset the ligand expression for cell_identity_1 and receptor expression for cell_identity_2
       sender.expr = expr_select[select_ligands, as.character(sender.cell)]
       receiver.expr = expr_select[select_receptors,as.character(receiver.cell)]
       
-      # number of interacted cells in cell_type_1 and cell_type_2
+      # number of interacted cells in cell_identity_1 and cell_identity_2
       nr_interacted_cells = c(length(sender.cell),length(receiver.cell))
-      names(nr_interacted_cells) = c(cell_type_1,cell_type_2)
+      names(nr_interacted_cells) = c(cell_identity_1,cell_identity_2)
       
-      # number of all cells in cell_type_1 and cell_type_2
-      nr_cells_selected = nr_cells_all[c(cell_type_1,cell_type_2)]
+      # number of all cells in cell_identity_1 and cell_identity_2
+      nr_cells_selected = nr_cells_all[c(cell_identity_1,cell_identity_2)]
       
       # create a data.frame to save the results
       comScore = data.frame(row.names = seq(1:length(select_ligands)))
@@ -98,8 +91,8 @@ CalculateSpatialSignalingScore <- function(object,
       # LR_comb : ligand--receptor
       comScore$LR_comb = paste0(select_ligands,'--',select_receptors)
       
-      # lig_cell_type: sender celltype
-      comScore$lig_cell_type = cell_type_1
+      # lig_cell_identity: sender cell_identity
+      comScore$lig_cell_identity = cell_identity_1
       
       # ligand
       comScore$ligand = select_ligands
@@ -109,8 +102,8 @@ CalculateSpatialSignalingScore <- function(object,
         comScore$lig_expr = rowMeans(sender.expr)
       }else comScore$lig_expr = sender.expr
       
-      # rec_cell_type: receiver celltype
-      comScore$rec_cell_type = cell_type_2
+      # rec_cell_identity: receiver cell_identity
+      comScore$rec_cell_identity = cell_identity_2
       
       # receptor
       comScore$receptor = select_receptors
@@ -135,11 +128,11 @@ CalculateSpatialSignalingScore <- function(object,
           # remove noise with small edge weight
           LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
           # denominator: # of interacting reveiver cells
-          S3 = rowSums(LARB_expr)/nr_interacted_cells[[cell_type_2]]
+          S3 = rowSums(LARB_expr)/nr_interacted_cells[[cell_identity_2]]
         } else{ #save.id=2
           LARB_expr[which(LARB_expr<LARB_cutoff)] = 0
           # denominator: # of all reveiver cells
-          S3 = rowSums(LARB_expr)/nr_cells_selected[[cell_type_2]]
+          S3 = rowSums(LARB_expr)/nr_cells_selected[[cell_identity_2]]
         }
         
       }
@@ -148,10 +141,10 @@ CalculateSpatialSignalingScore <- function(object,
       comScore$rec_percent = rowSums(receiver.expr > 0)/ncol(receiver.expr)
       
       # total number of interacting sender or receiver cells
-      comScore$total_sender_nr = nr_cells_selected[cell_type_1]
-      comScore$total_receiver_nr = nr_cells_selected[cell_type_2]
-      comScore$interacted_sender_nr = nr_interacted_cells[cell_type_1]
-      comScore$interacted_receiver_nr = nr_interacted_cells[cell_type_2]
+      comScore$total_sender_nr = nr_cells_selected[cell_identity_1]
+      comScore$total_receiver_nr = nr_cells_selected[cell_identity_2]
+      comScore$interacted_sender_nr = nr_interacted_cells[cell_identity_1]
+      comScore$interacted_receiver_nr = nr_interacted_cells[cell_identity_2]
       finalDT = rbind(finalDT,comScore)
     }
   }
@@ -168,7 +161,7 @@ CalculateSpatialSignalingScore <- function(object,
   finalDT$ScaledSpatialSignalingScore = rowSums(S3_finalDT)
 
   finalDT$SpatialSignalingScore = finalDT$S3
-  finalDT$LR_cell_comb = paste0(finalDT$lig_cell_type,"--",finalDT$rec_cell_type)
+  finalDT$LR_cell_comb = paste0(finalDT$lig_cell_identity,"--",finalDT$rec_cell_identity)
   object@graphs[[networks]][['SpatialSignalingScore']][[cluster_column]] = finalDT
   object@graphs[[networks]][["full_network"]][[cluster_column]] = annot_network_directional
   
