@@ -6,7 +6,7 @@ AnalysisSpatialNetworks<- function(object,
   cell_metadata = object@meta.data
   nr_cells_all = table(cell_metadata[,c(cluster_column)])
   
-  # the annotation of spatial network
+  # Annotate spatial network
   annot_network_directional = object@graphs[[networks]][["networkDT"]]
   annot_network_directional$to_cell_type = cell_metadata[as.character(annot_network_directional$to),cluster_column]
   annot_network_directional$from_cell_type = cell_metadata[as.character(annot_network_directional$from),cluster_column]
@@ -14,39 +14,34 @@ AnalysisSpatialNetworks<- function(object,
   annot_network_directional$from_to = paste0(annot_network_directional$from,'--',annot_network_directional$to)
   annot_network_directional$from_to_celltype = paste0(annot_network_directional$from_cell_type,'--',annot_network_directional$to_cell_type)
   
-  # unique of all clusters---------------------------------------------------------
   if (is.null(selected_clusters))  selected_clusters = unique(cell_metadata[[cluster_column]])
-
-  # all celltype pairs -- two direction
   combn_two_direction = expand.grid(selected_clusters,selected_clusters)
-  
-  # function to proprocessing each celltype pair
   finalDT = NULL
   
   for (row in 1:nrow(combn_two_direction)) {                            
-    # get the cell types in celltype pair
+    #--- Retrieve cell types in celltype pairs ---
     cell_type_1 = as.character(combn_two_direction[row,"Var1"])
     cell_type_2 = as.character(combn_two_direction[row,"Var2"])
     
-    # cell type direction
+    #--- cell type direction ---
     cell_direction = paste0(cell_type_1, "--", cell_type_2)
     
-    #subset the network for cell_direction_1
+    #--- subset the network for cell_direction_1 ---
     subset_annot_network = annot_network_directional[from_to_celltype == cell_direction]
     
-    #for cell_direction_2, from-cells are to cells in cell_direction_1
-    #                  and to-cells are from-cells in cell_direction_1
+    #--- for cell_direction_2, from-cells are to cells in cell_direction_1
+    #                          and to-cells are from-cells in cell_direction_1
     
-    if (nrow(subset_annot_network) >1)  {
-      # cells id of all interacted cells in this cellpair
+    if (nrow(subset_annot_network) >1) {
+      #--- cells id of all interacted cells in this cell pair ---
       sender.cell = unique(subset_annot_network$from)
       receiver.cell = unique(subset_annot_network$to)
       
-      #numbers of interacted cells in cell_type_1 and cell_type_2
+      #--- number of interacted cells in cell_type_1 and cell_type_2 ---
       nr_interacted_cells = c(length(sender.cell),length(receiver.cell))
       names(nr_interacted_cells) = c(cell_type_1,cell_type_2)
       
-      #numbers of all cells in cell_type_1 and cell_type_2
+      #--- number of all cells in cell_type_1 and cell_type_2 ---
       nr_cells_selected = nr_cells_all[c(cell_type_1,cell_type_2)]
       comScore = data.frame(row.names = row)
       comScore$lig_cell_type = cell_type_1
