@@ -12,7 +12,7 @@ VisualizeS3Dotplot<-function(metric_score,
                    meanrec_thr = NULL, # threshold for mean_rec
                    filtering = TRUE, 
                    thr.pvalue = NULL, # threshold for p.value
-                   thr.diff = NULL, #threshold for mean difference of normalized mean difference, depend on the color
+                   thr.diff = NULL, #threshold for differential S3 of normalized differential S3, depend on the color
                    thr.padjust = NULL, # threshold for p.adjust
                    orderby = 'p.value', # order the top significant differential interaction score by
                    top_num_per_pair = 1000, #choose the top pairs per cell identity pais to visualize
