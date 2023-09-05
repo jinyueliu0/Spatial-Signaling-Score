@@ -39,7 +39,7 @@ for (i in 1:nrow(ligand.receptor)){
       colnames(temp) = c('ligand','receptor','ligand.location')
       selected_pairs=rbind(selected_pairs,temp)
     }}}
-write.csv(selected_pairs,file='/home/ubuntu/ligand-receptor-new/selected_ligand-receptor_pairs_latest2020_20230714.txt')
+write.csv(selected_pairs,file='/home/ubuntu/differentialS3/selected_ligand-receptor_pairs_latest2020_20230714.txt')
 
 #---------------- Filter out ligands and receptors that are lowly expressed in scRNAseq ---------------
 lig.rec = unique(c(as.character(selected_pairs$ligand),as.character(selected_pairs$receptor)))
@@ -365,7 +365,7 @@ cluster_column = "imputed.cell_identity"
 
 for (x in c(1:length(data_name))){
   print(data_name[x])
-  results_folder = paste0('/home/ubuntu/ligand-receptor-new/B4/',data_name[x],'/')
+  results_folder = paste0('/home/ubuntu/differentialS3/panel1/',data_name[x],'/')
   if (!dir.exists(results_folder)){
     dir.create(results_folder)
   }
@@ -452,7 +452,7 @@ for (itr in 1:50){
   print(nrow(metric_score[metric_score$p.adjust < thr.padjust & abs(metric_score$differential_S3_normalized) > mean(df$V9), ]))
 }
 colnames(df[, 8:10]) <- c("95th percentile", "99th percentile", "99.9th percentile")
-saveRDS(df, "/home/ubuntu/ligand-receptor-new/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
+saveRDS(df, "/home/ubuntu/differentialS3/wilcoxtest/ctrl-vs-ctrl_iterations.rds")
 
 
 #======================================== 6. DOTPLOT VISUALIZATION OF CASE-CONTROL DIFFERENTIAL SPATIAL SIGNALING SCORE ==============================================
@@ -508,7 +508,7 @@ cell_identity_select_1 = expand.grid(selected_clusters,selected_clusters)
 colnames(cell_identity_select_1) = c('receiver','sender')
 cell_identity_select_1$sender.receiver = paste0(cell_identity_select_1$sender,'--',cell_identity_select_1$receiver)
 
-cell_identity_select =  read.csv(file='/home/ubuntu/ligand-receptor-new/positive_ctrl/selected cell_identity pairs sender_v4.csv')[,-1]
+cell_identity_select =  read.csv(file='/home/ubuntu/differentialS3/positive_ctrl/selected cell_identity pairs sender_v4.csv')[,-1]
 cell_identity_select_1 = cell_identity_select_1[cell_identity_select_1$sender.receiver %in% cell_identity_select,]
 
 cell_identity_select_1 = transpose(as.data.frame(strsplit(cell_identity_select, split = "--")))
