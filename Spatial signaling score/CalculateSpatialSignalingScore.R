@@ -1,6 +1,6 @@
-# function to calculate spatial signaling score (S3) and scaled spatial signaling score (scale S3)
+# function to calculate spatial signaling score (S3) and scaled spatial signaling score (scaled S3)
 # input: mFISH seurat object, with cell identities columns, assay, slots, networks, shortlist cell identity pairs and ligand-receptor pairs
-# output: mFISH seurat object with spatial signaling score and scaled spatial signaling score
+# output: mFISH seurat object with spatial signaling score (S3) and scaled spatial signaling score(scaled S3)
 
 CalculateSpatialSignalingScore <- function(object,
                                   cluster_column = NULL, 
