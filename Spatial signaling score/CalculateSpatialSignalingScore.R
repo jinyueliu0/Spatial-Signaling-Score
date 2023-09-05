@@ -1,6 +1,6 @@
-# function to calculate spatial interaction scores and specificity
+# function to calculate spatial signaling score (S3) and scaled spatial signaling score (scale S3)
 # input: mFISH seurat object, with cell identities columns, assay, slots, networks, shortlist cell identity pairs and ligand-receptor pairs
-# output: mFISH seurat object with spatial interaction scores and specificity
+# output: mFISH seurat object with spatial signaling score and scaled spatial signaling score
 
 CalculateSpatialSignalingScore <- function(object,
                                   cluster_column = NULL, 
@@ -15,7 +15,7 @@ CalculateSpatialSignalingScore <- function(object,
                                   save.id = 2) {
   #--- get the cell_metadata ---
   cell_metadata = object@meta.data
-  #total # of cells in each cell type
+  #total # of cells in each cell identity
   nr_cells_all = table(cell_metadata[,c(cluster_column)])
 
   #--- the annotation of spatial network ---
@@ -26,7 +26,7 @@ CalculateSpatialSignalingScore <- function(object,
   annot_network_directional$from_to = paste0(annot_network_directional$from,'--',annot_network_directional$to)
   annot_network_directional$from_to_cell_identity = paste0(annot_network_directional$from_cell_identity,'--',annot_network_directional$to_cell_identity)
 
-  #--- if shortlist cell type pairs are not provided, generate all posible combinations---
+  #--- if shortlist cell identity pairs are not provided, generate all posible combinations---
   if (is.null(selected_cluster_pairs))  {
     selected_clusters = unique(cell_metadata[[cluster_column]])
      
@@ -59,11 +59,11 @@ CalculateSpatialSignalingScore <- function(object,
   #--- Calculate Spatial Signaling Score ---
   finalDT = NULL
   for (row in 1:nrow(combn_two_direction)) {
-    # get the sender and receiver cell types in cell type pair
+    # get the sender and receiver cell identitys in cell identity pair
     cell_identity_1 = as.character(combn_two_direction[row,"sender"])
     cell_identity_2 = as.character(combn_two_direction[row,"receiver"])
     
-    # cell type direction
+    # cell identity direction
     cell_direction = paste0(cell_identity_1, "--", cell_identity_2)
     
     # subset the network for cell_direction
