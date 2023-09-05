@@ -470,7 +470,6 @@ thr.pvalue = NULL
 filtering = TRUE
 thr.diff = 0.006 # mean 99th percentile of NMD distribution in 50 randomized control-to-control comparisons 
 thr.padjust = 0.05
-thr.padjust.BH = NULL
 orderby = color 
 top_num_per_pair = NULL
 top_num_all = 200L
@@ -488,8 +487,7 @@ for (option in c("case_name", "phenotypeA", "phenotypeB")){
   metric_score = readRDS(paste0(data_dir_wilcoxtest, save.id, '_dS3_', option, '_vs-', control.grp, '-ctrls_', cluster_column,'_', spatial_network_name, "_assay_", assay, LRname,'.rds'))
   print(paste0(option, " ", nrow(metric_score[metric_score$p.adjust<thr.padjust & abs(metric_score$differential_S3_normalized) > 0.006,]), " significant LRCC"))
   
-  lig.rep_order = VisualizeS3Dotplot(metric_score=metric_score, size=size,color=color,diff=diff,
-                               metrics = metrics,thr.padjust.BH = thr.padjust.BH,
+  lig.rep_order = VisualizeS3Dotplot(metric_score=metric_score, size=size,color=color,diff=diff,metrics = metrics,
                                filtering = filtering, thr.pvalue = thr.pvalue, thr.diff = thr.diff,thr.padjust = thr.padjust,
                                orderby = orderby,top_num_per_pair = top_num_per_pair,top_num_all=top_num_all,
                                cluster_on =cluster_on, max_diff=max_diff,results_folder=data_dir_wilcoxtest,
