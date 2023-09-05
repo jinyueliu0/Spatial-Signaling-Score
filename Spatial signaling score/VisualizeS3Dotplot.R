@@ -1,16 +1,16 @@
 # function to visualize the differential spatial signaling scores using dotplot
-# input: differential spatial signaling scores from "FindDifferentialInteractionScore.R" function some paremeters
-# output: plot
+# input: differential spatial signaling scores from "FindDifferentialSpatialSignalingScore.R" function 
+# output: dotplot of normalized spatial signaling scores
 
 VisualizeS3Dotplot<-function(metric_score,
                    size="p.value", # representation of the dot size, "p.value" or "p.adjust"
                    diff="mean_diff_normalized",
                    color="mean_diff", # representation of the dot color,"mean_diff", or "normalized_mean_diff"
-                   mean_lig = NULL, #mean_lig expression for sender cells
-                   mean_rec = NULL, #mean_receptor expression for receiver cells
+                   mean_lig = NULL, # mean_lig expression for sender cells
+                   mean_rec = NULL, # mean_receptor expression for receiver cells
                    meanlig_thr = NULL, # threshold for mean_lig
                    meanrec_thr = NULL, # threshold for mean_rec
-                   filtering = TRUE, # if do filtering or not
+                   filtering = TRUE, 
                    thr.pvalue = NULL, # threshold for p.value
                    thr.diff = NULL, #threshold for mean difference of normalized mean difference, depend on the color
                    thr.padjust = NULL, # threshold for p.adjust
