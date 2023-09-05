@@ -39,9 +39,9 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
     score_all_dataset[[dataset]]=NA
     score_all_dataset[[dataset]][match( spatial_all_scores$LR_CC,score_all_dataset$LR_CC)] = spatial_all_scores$SpatialSignalingScore
   }
-  print("calculate mean case, mean ctrl, mean difference...")
+  print("calculate mean case, mean ctrl, differential_S3...")
   
-  # mean of case - mean of ctrl = mean difference
+  # mean of case - mean of ctrl = differential_S3
   score_all_dataset$mean_ctrl = rowMeans(score_all_dataset[,colnames(score_all_dataset) %in% ctrl_name],na.rm=TRUE)
   score_all_dataset$std_ctrl = apply(score_all_dataset[,colnames(score_all_dataset) %in% ctrl_name],1,sd,na.rm=TRUE)
   score_all_dataset$mean_case = rowMeans(score_all_dataset[,colnames(score_all_dataset) %in% case_name],na.rm=TRUE)
@@ -62,7 +62,7 @@ FindDifferentialSpatialSignalingScore<-function(case_name=NULL,
   cl <- makeCluster(cores[1]-1) #not to overload your computer
   registerDoParallel(cl)
   
-  # normalize mean difference of S3 for each ligand receptor pair and get differential S3 
+  # normalize differential_S3 of S3 for each ligand receptor pair and get differential S3 
   score_all_dataset$differential_S3_normalized  = NA #saving differential S3 
   lig.rep = unique(score_all_dataset$LR_comb)
   score_all_dataset <- foreach(i=1:length(lig.rep), .combine=rbind) %dopar% {
