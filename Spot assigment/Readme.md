@@ -29,5 +29,3 @@ This software has been tested on the following versions of software packages:
    - Schematic of spot assigment using EDT
    - ![Spot assigment schematic](https://github.com/jinyueliu0/brnorg_manuscript/blob/main/Spot%20assigment/spot_assignment_flowchart_EDT.png)
 
-
-# Authors
