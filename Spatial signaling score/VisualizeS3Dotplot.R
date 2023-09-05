@@ -1,6 +1,5 @@
-# function to visualize the differential spatial interaction scores using Dotplot
-# input: differential spatial interaction scores from "FindDifferentialInteractionScore.R" function
-#        some paremeters
+# function to visualize the differential spatial signaling scores using dotplot
+# input: differential spatial signaling scores from "FindDifferentialInteractionScore.R" function some paremeters
 # output: plot
 
 VisualizeS3Dotplot<-function(metric_score,
